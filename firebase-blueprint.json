@@ -1,0 +1,741 @@
+{
+  "entities": {
+    "Household": {
+      "title": "Kartu Keluarga (KK)",
+      "description": "Data Kartu Keluarga RT 02 RW 08 Kelurahan Pasir Kuda, Kecamatan Bogor Barat.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pengurus RT pemilik data."
+        },
+        "nomorKk": {
+          "type": "string",
+          "description": "Nomor Kartu Keluarga (16 digit)."
+        },
+        "kepalaKeluarga": {
+          "type": "string",
+          "description": "Nama lengkap Kepala Keluarga."
+        },
+        "alamat": {
+          "type": "string",
+          "description": "Alamat rumah lengkap di wilayah RT 02 RW 08."
+        },
+        "nomorRumah": {
+          "type": "string",
+          "description": "Nomor atau blok rumah."
+        },
+        "statusRumah": {
+          "type": "string",
+          "enum": ["Milik Sendiri", "Kontrak", "Kost"],
+          "description": "Status kepemilikan atau hunian rumah."
+        },
+        "sampleData": {
+          "type": "boolean",
+          "description": "Penanda data contoh awal yang dapat dihapus."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu dibuat (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu diperbarui (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "nomorKk",
+        "kepalaKeluarga",
+        "alamat",
+        "nomorRumah",
+        "statusRumah",
+        "sampleData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Resident": {
+      "title": "Warga",
+      "description": "Data individu warga RT 02 RW 08 Kelurahan Pasir Kuda.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pengurus RT pemilik data."
+        },
+        "kkId": {
+          "type": "string",
+          "description": "ID dokumen KK terkait (opsional jika diimpor)."
+        },
+        "nomorKk": {
+          "type": "string",
+          "description": "Nomor Kartu Keluarga (16 digit)."
+        },
+        "nomorRumah": {
+          "type": "string",
+          "description": "Nomor rumah denormalisasi untuk pencarian cepat."
+        },
+        "nik": {
+          "type": "string",
+          "description": "Nomor Induk Kependudukan (16 digit)."
+        },
+        "namaLengkap": {
+          "type": "string",
+          "description": "Nama lengkap warga sesuai KTP/KK."
+        },
+        "tempatLahir": {
+          "type": "string",
+          "description": "Tempat lahir warga."
+        },
+        "tanggalLahir": {
+          "type": "string",
+          "description": "Tanggal lahir warga."
+        },
+        "jenisKelamin": {
+          "type": "string",
+          "enum": ["Laki-laki", "Perempuan"],
+          "description": "Jenis kelamin warga."
+        },
+        "agama": {
+          "type": "string",
+          "description": "Agama warga."
+        },
+        "statusPerkawinan": {
+          "type": "string",
+          "description": "Status perkawinan warga."
+        },
+        "pekerjaan": {
+          "type": "string",
+          "description": "Pekerjaan warga."
+        },
+        "statusDalamKeluarga": {
+          "type": "string",
+          "description": "Status hubungan dalam keluarga."
+        },
+        "statusTinggal": {
+          "type": "string",
+          "enum": ["Tetap", "Sementara", "Pindah"],
+          "description": "Status kependudukan tinggal di RT 02."
+        },
+        "lansia": {
+          "type": "boolean",
+          "description": "Penanda warga kategori lanjut usia (Lansia)."
+        },
+        "balitaPosyandu": {
+          "type": "boolean",
+          "description": "Penanda balita untuk kebutuhan pendataan Posyandu."
+        },
+        "disabilitas": {
+          "type": "boolean",
+          "description": "Penanda warga penyandang disabilitas."
+        },
+        "penerimaBansos": {
+          "type": "boolean",
+          "description": "Status penerima bantuan sosial (Bansos)."
+        },
+        "jenisBansos": {
+          "type": "string",
+          "description": "Nama program bantuan sosial yang diterima (mis. PKH, BPNT, BLT)."
+        },
+        "catatanKhusus": {
+          "type": "string",
+          "description": "Catatan khusus Posyandu, kondisi disabilitas, atau keterangan bansos."
+        },
+        "sampleData": {
+          "type": "boolean",
+          "description": "Penanda data contoh awal yang dapat dihapus."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu dibuat (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu diperbarui (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "kkId",
+        "nomorKk",
+        "nomorRumah",
+        "nik",
+        "namaLengkap",
+        "tempatLahir",
+        "tanggalLahir",
+        "jenisKelamin",
+        "agama",
+        "statusPerkawinan",
+        "pekerjaan",
+        "statusDalamKeluarga",
+        "statusTinggal",
+        "sampleData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserMeta": {
+      "title": "Metadata Pengaturan Pengurus",
+      "description": "Status inisialisasi data contoh awal per akun pengurus RT.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "seededInitialSample": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "seededInitialSample", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Pengumuman & Agenda Kegiatan",
+      "description": "Papan informasi digital RT 02 RW 08 untuk jadwal kerja bakti, rapat RT, posyandu, dan info darurat.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pengurus RT pemilik pengumuman."
+        },
+        "judul": {
+          "type": "string",
+          "description": "Judul pengumuman atau agenda kegiatan."
+        },
+        "isi": {
+          "type": "string",
+          "description": "Isi rincian pengumuman atau instruksi darurat."
+        },
+        "kategori": {
+          "type": "string",
+          "enum": ["Kerja Bakti", "Rapat RT", "Posyandu", "Info Darurat", "Pengumuman Umum"],
+          "description": "Kategori pengumuman atau kegiatan."
+        },
+        "tanggalAgenda": {
+          "type": "string",
+          "description": "Tanggal pelaksanaan kegiatan."
+        },
+        "waktuAgenda": {
+          "type": "string",
+          "description": "Jam pelaksanaan kegiatan."
+        },
+        "lokasi": {
+          "type": "string",
+          "description": "Lokasi kegiatan di wilayah RT 02 RW 08."
+        },
+        "penanggungJawab": {
+          "type": "string",
+          "description": "Pengurus atau koordinator kegiatan."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Apakah pengumuman disematkan di bagian atas papan informasi."
+        },
+        "sampleData": {
+          "type": "boolean",
+          "description": "Penanda data contoh awal yang dapat dihapus."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu dibuat (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu diperbarui (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "judul",
+        "isi",
+        "kategori",
+        "tanggalAgenda",
+        "waktuAgenda",
+        "lokasi",
+        "penanggungJawab",
+        "pinned",
+        "sampleData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoverLetter": {
+      "title": "Surat Pengantar & Keterangan RT/RW + Pengesahan QR",
+      "description": "Surat pengantar/keterangan administrasi lingkungan tingkat RT (11 template), pengajuan online warga, unggah syarat, persetujuan Ketua RT, template dapat diedit, PDF/cetak, & QR verifikasi.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pengurus RT pemilik data." },
+        "residentId": { "type": "string", "description": "ID dokumen warga terkait." },
+        "nomorSurat": { "type": "string", "description": "Nomor surat otomatis RT/RW." },
+        "jenisSurat": {
+          "type": "string",
+          "enum": [
+            "Surat Pengantar KTP",
+            "Surat Pengantar KK",
+            "Surat Keterangan Domisili",
+            "Surat Keterangan Tidak Mampu",
+            "Surat Keterangan Usaha",
+            "Surat Pengantar SKCK",
+            "Surat Keterangan Kelahiran",
+            "Surat Keterangan Kematian",
+            "Surat Keterangan Pindah",
+            "Surat Keterangan Belum Menikah",
+            "Surat Pengantar Umum",
+            "Pengantar KTP",
+            "Pengantar KK",
+            "Pengantar SKCK",
+            "Surat Domisili"
+          ],
+          "description": "Jenis template surat pengantar/keterangan RT."
+        },
+        "nik": { "type": "string", "description": "NIK warga pemohon." },
+        "nomorKk": { "type": "string", "description": "Nomor KK warga pemohon." },
+        "namaWarga": { "type": "string", "description": "Nama lengkap warga pemohon." },
+        "tempatTanggalLahir": { "type": "string", "description": "Tempat dan tanggal lahir warga." },
+        "jenisKelamin": { "type": "string", "description": "Jenis kelamin warga." },
+        "agama": { "type": "string", "description": "Agama warga." },
+        "statusPerkawinan": { "type": "string", "description": "Status perkawinan warga." },
+        "pekerjaan": { "type": "string", "description": "Pekerjaan warga." },
+        "alamat": { "type": "string", "description": "Alamat domisili warga." },
+        "keperluan": { "type": "string", "description": "Uraian keperluan pengurusan surat." },
+        "isiSurat": { "type": "string", "description": "Paragraf isi surat dari template yang dapat diedit sesuai kebutuhan & peraturan setempat." },
+        "wilayahHeader": { "type": "string", "description": "Snapshot kop wilayah RT/RW/Kelurahan/Kecamatan/Kota pada saat surat diterbitkan." },
+        "tanggalSurat": { "type": "string", "description": "Tanggal penerbitan surat." },
+        "modePengajuan": {
+          "type": "string",
+          "enum": ["Pengurus RT", "Pengajuan Online Warga"],
+          "description": "Kanal pengajuan surat (langsung oleh pengurus atau pengajuan online warga)."
+        },
+        "statusPersetujuan": {
+          "type": "string",
+          "enum": ["Menunggu Persetujuan", "Disetujui Ketua RT", "Ditolak"],
+          "description": "Status persetujuan Ketua RT."
+        },
+        "disetujuiOleh": { "type": "string", "description": "Nama Ketua RT yang menyetujui/menolak." },
+        "catatanKetuaRt": { "type": "string", "description": "Catatan persetujuan atau alasan penolakan dari Ketua RT." },
+        "kewenanganPenandatangan": {
+          "type": "string",
+          "enum": ["Ketua RT", "Sekretaris RT (a.n. Ketua RT)", "Wakil Ketua RT (Plh.)"],
+          "description": "Kewenangan pejabat RT yang menandatangani surat."
+        },
+        "penandatanganNama": { "type": "string", "description": "Nama pejabat penandatangan." },
+        "penandatanganJabatan": { "type": "string", "description": "Jabatan resmi penandatangan tingkat RT." },
+        "lampiranNama": { "type": "string", "description": "Nama berkas dokumen persyaratan yang diunggah." },
+        "lampiranBase64": { "type": "string", "description": "Foto dokumen persyaratan terkompresi (JPEG Base64)." },
+        "signedDigital": { "type": "boolean", "description": "Status apakah surat telah disahkan secara digital dengan QR Code." },
+        "signatureCode": { "type": "string", "description": "Kode verifikasi tanda tangan digital unik." },
+        "qrPayload": { "type": "string", "description": "Payload teks resmi yang disematkan pada QR Code." },
+        "signedAtMillis": { "type": "integer", "description": "Waktu pengesahan digital dalam milidetik epoch." },
+        "sampleData": { "type": "boolean", "description": "Penanda data contoh." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu dibuat (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu diperbarui (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "residentId",
+        "nomorSurat",
+        "jenisSurat",
+        "nik",
+        "nomorKk",
+        "namaWarga",
+        "tempatTanggalLahir",
+        "jenisKelamin",
+        "agama",
+        "statusPerkawinan",
+        "pekerjaan",
+        "alamat",
+        "keperluan",
+        "isiSurat",
+        "wilayahHeader",
+        "tanggalSurat",
+        "modePengajuan",
+        "statusPersetujuan",
+        "disetujuiOleh",
+        "catatanKetuaRt",
+        "kewenanganPenandatangan",
+        "penandatanganNama",
+        "penandatanganJabatan",
+        "lampiranNama",
+        "lampiranBase64",
+        "signedDigital",
+        "signatureCode",
+        "qrPayload",
+        "signedAtMillis",
+        "sampleData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DuesRecord": {
+      "title": "Iuran Bulanan Warga per KK",
+      "description": "Pencatatan tagihan, pembayaran sebagian/lunas, bukti transfer, & verifikasi bendahara per KK RT 02 RW 08.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pengurus RT pemilik data." },
+        "householdId": { "type": "string", "description": "ID dokumen KK terkait." },
+        "nomorKk": { "type": "string", "description": "Nomor Kartu Keluarga (16 digit)." },
+        "kepalaKeluarga": { "type": "string", "description": "Nama Kepala Keluarga." },
+        "nomorRumah": { "type": "string", "description": "Nomor rumah warga." },
+        "bulanTahun": { "type": "string", "description": "Periode bulan tagihan format YYYY-MM." },
+        "jenisIuran": {
+          "type": "string",
+          "enum": [
+            "Iuran Keamanan",
+            "Iuran Kebersihan",
+            "Iuran Sosial",
+            "Iuran Bulanan",
+            "Iuran Khusus Kegiatan"
+          ],
+          "description": "Kategori iuran warga."
+        },
+        "nominal": { "type": "integer", "description": "Nominal total tagihan iuran dalam Rupiah." },
+        "nominalDibayar": { "type": "integer", "description": "Total nominal yang sudah dibayarkan dalam Rupiah." },
+        "statusBayar": {
+          "type": "string",
+          "enum": ["Belum Lunas", "Sebagian", "Lunas"],
+          "description": "Status pembayaran iuran KK."
+        },
+        "tanggalBayar": { "type": "string", "description": "Tanggal pelunasan/pembayaran terakhir." },
+        "metodeBayar": { "type": "string", "description": "Metode pembayaran (Tunai, Transfer Bank, QRIS / Gateway)." },
+        "verifikasiBendahara": {
+          "type": "string",
+          "enum": ["Belum Diverifikasi", "Menunggu Verifikasi", "Terverifikasi Bendahara", "Ditolak"],
+          "description": "Status verifikasi pembayaran oleh bendahara RT."
+        },
+        "verifiedBy": { "type": "string", "description": "Nama bendahara yang memverifikasi." },
+        "buktiTransferNama": { "type": "string", "description": "Nama file bukti transfer atau struk." },
+        "buktiTransferBase64": { "type": "string", "description": "Gambar bukti transfer terkompresi (JPEG Base64)." },
+        "catatan": { "type": "string", "description": "Catatan tambahan pembayaran atau tunggakan." },
+        "sampleData": { "type": "boolean", "description": "Penanda data contoh." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "householdId",
+        "nomorKk",
+        "kepalaKeluarga",
+        "nomorRumah",
+        "bulanTahun",
+        "jenisIuran",
+        "nominal",
+        "nominalDibayar",
+        "statusBayar",
+        "tanggalBayar",
+        "metodeBayar",
+        "verifikasiBendahara",
+        "verifiedBy",
+        "buktiTransferNama",
+        "buktiTransferBase64",
+        "catatan",
+        "sampleData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CashTransaction": {
+      "title": "Buku Kas & Arus Kas RT",
+      "description": "Pencatatan pemasukan dan pengeluaran kas RT 02 RW 08 lengkap dengan bukti foto & persetujuan Ketua RT.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pengurus RT pencatat transaksi." },
+        "tipe": {
+          "type": "string",
+          "enum": ["Pemasukan", "Pengeluaran"],
+          "description": "Jenis arus kas."
+        },
+        "kategori": {
+          "type": "string",
+          "enum": [
+            "Iuran Bulanan Warga",
+            "Sumbangan Warga",
+            "Dana Kegiatan",
+            "Bantuan atau Donasi",
+            "Pemasukan Lainnya",
+            "Kebersihan",
+            "Keamanan",
+            "Perawatan Fasilitas",
+            "Kegiatan Sosial",
+            "Operasional RT",
+            "Pengeluaran Lainnya"
+          ],
+          "description": "Kategori transaksi pemasukan atau pengeluaran."
+        },
+        "judul": { "type": "string", "description": "Judul singkat transaksi kas." },
+        "deskripsi": { "type": "string", "description": "Rincian keterangan transaksi kas." },
+        "nominal": { "type": "integer", "description": "Nominal transaksi dalam Rupiah (> 0)." },
+        "tanggalTransaksi": { "type": "string", "description": "Tanggal transaksi (dd-MM-yyyy)." },
+        "bulanTahun": { "type": "string", "description": "Periode laporan bulan format YYYY-MM." },
+        "picNama": { "type": "string", "description": "Penanggung jawab / penyetor / penerima dana." },
+        "terkaitKkId": { "type": "string", "description": "ID dokumen KK terkait jika berasal dari iuran." },
+        "terkaitDuesId": { "type": "string", "description": "ID dokumen tagihan iuran terkait." },
+        "statusPersetujuan": {
+          "type": "string",
+          "enum": ["Menunggu Persetujuan", "Disetujui Ketua RT", "Ditolak"],
+          "description": "Status persetujuan pengeluaran oleh Ketua RT."
+        },
+        "disetujuiOleh": { "type": "string", "description": "Nama Ketua RT yang menyetujui." },
+        "buktiFotoNama": { "type": "string", "description": "Nama atau label foto bukti transaksi." },
+        "buktiFotoBase64": { "type": "string", "description": "Foto bukti transaksi terkompresi (JPEG Base64)." },
+        "sampleData": { "type": "boolean", "description": "Penanda data contoh." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "tipe",
+        "kategori",
+        "judul",
+        "deskripsi",
+        "nominal",
+        "tanggalTransaksi",
+        "bulanTahun",
+        "picNama",
+        "terkaitKkId",
+        "terkaitDuesId",
+        "statusPersetujuan",
+        "disetujuiOleh",
+        "buktiFotoNama",
+        "buktiFotoBase64",
+        "sampleData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DuesConfig": {
+      "title": "Pengaturan Tarif Iuran & Pembayaran RT",
+      "description": "Konfigurasi nominal iuran per jenis, jatuh tempo bulanan, rekening/QRIS/payment link RT, & pejabat.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "tarifBulanan": { "type": "integer" },
+        "tarifKeamanan": { "type": "integer" },
+        "tarifKebersihan": { "type": "integer" },
+        "tarifSosial": { "type": "integer" },
+        "tarifKegiatan": { "type": "integer" },
+        "jatuhTempoHari": { "type": "integer" },
+        "namaBankRekening": { "type": "string" },
+        "qrisPayloadOrLink": { "type": "string" },
+        "namaBendahara": { "type": "string" },
+        "namaKetuaRt": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "tarifBulanan",
+        "tarifKeamanan",
+        "tarifKebersihan",
+        "tarifSosial",
+        "tarifKegiatan",
+        "jatuhTempoHari",
+        "namaBankRekening",
+        "qrisPayloadOrLink",
+        "namaBendahara",
+        "namaKetuaRt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LetterTemplateConfig": {
+      "title": "Pengaturan Kop Wilayah & Template Surat RT",
+      "description": "Konfigurasi kop wilayah administratif setempat, pejabat berwenang RT, disclaimer kewenangan, & template teks surat yang dapat diedit.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "rtLabel": { "type": "string" },
+        "rwLabel": { "type": "string" },
+        "kelurahan": { "type": "string" },
+        "kecamatan": { "type": "string" },
+        "kota": { "type": "string" },
+        "provinsi": { "type": "string" },
+        "kodeSuratWilayah": { "type": "string" },
+        "namaKetuaRt": { "type": "string" },
+        "namaSekretarisRt": { "type": "string" },
+        "namaWakilKetuaRt": { "type": "string" },
+        "catatanKewenangan": { "type": "string" },
+        "customTemplates": {
+          "type": "object",
+          "description": "Peta template teks isi surat yang dapat diedit per kode LetterType."
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "rtLabel",
+        "rwLabel",
+        "kelurahan",
+        "kecamatan",
+        "kota",
+        "provinsi",
+        "kodeSuratWilayah",
+        "namaKetuaRt",
+        "namaSekretarisRt",
+        "namaWakilKetuaRt",
+        "catatanKewenangan",
+        "customTemplates",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RbacUserAccount": {
+      "title": "Akun RBAC & Keamanan Pengguna",
+      "description": "Akun pengguna aplikasi administrasi warga beserta role (Admin/Editor/Viewer), hash password, lockout brute-force, token reset 15 menit, dan session JTI.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "fullName": { "type": "string" },
+        "role": { "type": "string", "enum": ["Admin", "Editor / Staff", "Viewer / User Biasa"] },
+        "passwordHash": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "isPrimaryOwner": { "type": "boolean" },
+        "failedLoginAttempts": { "type": "integer" },
+        "lockedUntilMillis": { "type": "integer" },
+        "resetTokenHash": { "type": "string" },
+        "resetTokenExpiresAtMillis": { "type": "integer" },
+        "activeSessionJti": { "type": "string" },
+        "lastLoginAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "email", "fullName", "role", "passwordHash",
+        "isActive", "isPrimaryOwner", "failedLoginAttempts",
+        "lockedUntilMillis", "resetTokenHash", "resetTokenExpiresAtMillis",
+        "activeSessionJti", "lastLoginAtMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "ActivityLogEntry": {
+      "title": "Log Aktivitas Keamanan & Audit",
+      "description": "Catatan aktivitas login, gagal login, penguncian akun, ubah/reset password, perubahan role, dan mutasi data.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "target": { "type": "string" },
+        "status": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "actorEmail", "actorName", "actorRole",
+        "action", "target", "status", "timestampMillis", "createdAt"
+      ]
+    },
+    "CitizenComplaint": {
+      "title": "Pengaduan Warga RT",
+      "description": "Laporan/pengaduan warga beserta status tindak lanjut oleh pengurus.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "reporterEmail": { "type": "string" },
+        "kategori": { "type": "string" },
+        "judul": { "type": "string" },
+        "deskripsi": { "type": "string" },
+        "lokasi": { "type": "string" },
+        "status": { "type": "string", "enum": ["Menunggu Tindak Lanjut", "Sedang Diproses", "Selesai"] },
+        "tanggapanPengurus": { "type": "string" },
+        "tanggalLapor": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "reporterName", "reporterEmail", "kategori",
+        "judul", "deskripsi", "lokasi", "status",
+        "tanggapanPengurus", "tanggalLapor", "createdAt", "updatedAt"
+      ]
+    },
+    "AgendaRsvp": {
+      "title": "Kehadiran Agenda Kegiatan RT",
+      "description": "Pencatatan keikutsertaan warga dalam agenda kegiatan RT.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "announcementId": { "type": "string" },
+        "participantEmail": { "type": "string" },
+        "participantName": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "announcementId", "participantEmail",
+        "participantName", "status", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/households/{householdId}": {
+      "schema": { "$ref": "#/entities/Household" },
+      "description": "Koleksi Kartu Keluarga milik pengurus RT terautentikasi."
+    },
+    "/users/{userId}/residents/{residentId}": {
+      "schema": { "$ref": "#/entities/Resident" },
+      "description": "Koleksi data warga milik pengurus RT terautentikasi."
+    },
+    "/users/{userId}/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Koleksi pengumuman dan agenda kegiatan RT 02 RW 08."
+    },
+    "/users/{userId}/letters/{letterId}": {
+      "schema": { "$ref": "#/entities/CoverLetter" },
+      "description": "Koleksi surat pengantar & keterangan RT (11 template), pengajuan online, persetujuan Ketua RT, lampiran, & QR verifikasi."
+    },
+    "/users/{userId}/letterSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/LetterTemplateConfig" },
+      "description": "Konfigurasi kop wilayah administratif setempat & template surat yang dapat diedit."
+    },
+    "/users/{userId}/dues/{duesId}": {
+      "schema": { "$ref": "#/entities/DuesRecord" },
+      "description": "Koleksi tagihan & status pembayaran iuran bulanan per KK."
+    },
+    "/users/{userId}/cashTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/CashTransaction" },
+      "description": "Koleksi buku kas & arus kas RT lengkap dengan bukti foto."
+    },
+    "/users/{userId}/duesSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/DuesConfig" },
+      "description": "Konfigurasi tarif iuran dan kanal pembayaran RT."
+    },
+    "/users/{userId}/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/UserMeta" },
+      "description": "Metadata status inisialisasi aplikasi."
+    },
+    "/users/{userId}/rbacUsers/{accountId}": {
+      "schema": { "$ref": "#/entities/RbacUserAccount" },
+      "description": "Daftar akun pengguna RBAC (Admin, Editor/Staff, Viewer/Warga)."
+    },
+    "/users/{userId}/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLogEntry" },
+      "description": "Log aktivitas autentikasi, perubahan role, dan tindakan sistem."
+    },
+    "/users/{userId}/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/CitizenComplaint" },
+      "description": "Pengaduan warga dan tindak lanjut pengurus RT."
+    },
+    "/users/{userId}/agendaRsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/AgendaRsvp" },
+      "description": "Pendaftaran keikutsertaan agenda kegiatan RT oleh warga."
+    }
+  }
+}

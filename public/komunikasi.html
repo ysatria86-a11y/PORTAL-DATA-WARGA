@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Komunikasi &amp; Pengaduan — RT 02 RW 08</title>
+  <link rel="icon" href="assets/logo_sektor2_rt.png" type="image/png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <div class="tabs">
+          <button class="tab-btn active" data-sub="info">Pengumuman &amp; Agenda RT</button>
+          <button class="tab-btn" data-sub="pengaduan">Pengaduan Warga</button>
+        </div>
+
+        <section class="card" id="sec-info">
+          <div class="card-header">
+            <div>
+              <h3>Papan Informasi Digital RT 02</h3>
+              <p>Jadwal kerja bakti, rapat RT, posyandu, dan info darurat lingkungan</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-add-info">+ Buat Pengumuman</button>
+          </div>
+          <div id="info-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+        </section>
+
+        <section class="card hidden" id="sec-pengaduan">
+          <div class="card-header">
+            <div>
+              <h3>Pengaduan &amp; Aspirasi Warga</h3>
+              <p>Sampaikan laporan kebersihan, keamanan, fasilitas, dan pantau tindak lanjut</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-add-complaint">+ Kirim Pengaduan</button>
+          </div>
+          <div id="complaint-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Pengumuman -->
+  <div id="modal-info" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Buat Pengumuman / Agenda</h3>
+        <button class="btn btn-outline btn-sm" id="mi-close">Tutup</button>
+      </div>
+      <form id="form-info" class="form-grid">
+        <div class="form-group">
+          <label>Kategori</label>
+          <select class="select" id="mi-kat">
+            <option>Kerja Bakti</option>
+            <option>Rapat RT</option>
+            <option>Posyandu</option>
+            <option>Info Darurat</option>
+            <option>Pengumuman Umum</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tanggal Kegiatan</label>
+          <input type="date" class="input" id="mi-tgl" required>
+        </div>
+        <div class="form-group full">
+          <label>Judul</label>
+          <input class="input" id="mi-judul" required>
+        </div>
+        <div class="form-group full">
+          <label>Lokasi</label>
+          <input class="input" id="mi-lokasi" required>
+        </div>
+        <div class="form-group full">
+          <label>Isi Pengumuman</label>
+          <textarea class="textarea" id="mi-isi" required></textarea>
+        </div>
+        <div class="form-group full">
+          <button type="submit" class="btn btn-primary btn-block">Publikasikan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pengaduan -->
+  <div id="modal-complaint" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Sampaikan Pengaduan Warga</h3>
+        <button class="btn btn-outline btn-sm" id="mc-close">Tutup</button>
+      </div>
+      <form id="form-complaint" class="form-grid">
+        <div class="form-group">
+          <label>Kategori</label>
+          <select class="select" id="mc-kat">
+            <option>Kebersihan &amp; Sampah</option>
+            <option>Keamanan Lingkungan</option>
+            <option>Perbaikan Fasilitas RT</option>
+            <option>Pelayanan Administrasi</option>
+            <option>Pengaduan Lainnya</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Lokasi Kejadian</label>
+          <input class="input" id="mc-lokasi" placeholder="Contoh: Gg. Melati" required>
+        </div>
+        <div class="form-group full">
+          <label>Judul Pengaduan</label>
+          <input class="input" id="mc-judul" required>
+        </div>
+        <div class="form-group full">
+          <label>Deskripsi Lengkap</label>
+          <textarea class="textarea" id="mc-desk" required></textarea>
+        </div>
+        <div class="form-group full">
+          <button type="submit" class="btn btn-primary btn-block">Kirim Pengaduan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const session = RTApp.renderAppShell("komunikasi", "Komunikasi & Layanan Lingkungan", "Pengumuman, RSVP Agenda RT & Pengaduan Warga");
+      if (!session) return;
+
+      const esc = RTApp.esc;
+      const canCreate = RTApp.hasPermission("CREATE_DATA");
+      const canEdit = RTApp.hasPermission("EDIT_DATA");
+      const canDelete = RTApp.hasPermission("DELETE_DATA");
+      if (!canCreate) document.getElementById("btn-add-info").classList.add("hidden");
+
+      const switchSub = (s) => {
+        document.querySelectorAll("[data-sub]").forEach((b) => b.classList.toggle("active", b.dataset.sub === s));
+        document.getElementById("sec-info").classList.toggle("hidden", s !== "info");
+        document.getElementById("sec-pengaduan").classList.toggle("hidden", s !== "pengaduan");
+      };
+      document.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => switchSub(b.dataset.sub)));
+      if (location.hash === "#pengaduan") switchSub("pengaduan");
+
+      function render() {
+        const db = RTApp.loadDb();
+        document.getElementById("info-list").innerHTML = db.announcements.map((a) => {
+          const joined = (a.rsvps || []).includes(session.email);
+          return `
+            <div style="padding:14px 16px;border-radius:16px;background:var(--surface-variant);border:1px solid var(--outline-soft);">
+              <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;">
+                <div style="flex:1;min-width:220px;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                    <span class="badge ${a.kategori === "Info Darurat" ? "badge-danger" : "badge-cyan"}">${esc(a.kategori)}</span>
+                    ${a.pinned ? '<span class="badge badge-warning">Disematkan</span>' : ""}
+                    <span class="badge badge-primary">📅 ${esc(a.tanggal)}</span>
+                  </div>
+                  <h4 style="margin:0 0 4px;color:var(--text);font-size:1rem;">${esc(a.judul)}</h4>
+                  <p style="margin:0 0 6px;font-size:0.86rem;color:var(--text-body);">${esc(a.isi)}</p>
+                  <div style="font-size:0.78rem;color:var(--muted);">📍 ${esc(a.lokasi)} • 👥 ${(a.rsvps || []).length} warga terdaftar</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn ${joined ? "btn-success" : "btn-outline"} btn-sm" data-rsvp="${esc(a.id)}">
+                    ${joined ? "✓ Terdaftar Hadir" : "Ikut Agenda"}
+                  </button>
+                  ${canDelete ? `<button class="btn btn-danger btn-sm" data-del-info="${esc(a.id)}">Hapus</button>` : ""}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("") || `<div class="empty-state">Belum ada pengumuman.</div>`;
+
+        document.querySelectorAll("[data-rsvp]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cur = RTApp.loadDb();
+            const item = cur.announcements.find((x) => x.id === btn.dataset.rsvp);
+            if (!item) return;
+            item.rsvps = item.rsvps || [];
+            const idx = item.rsvps.indexOf(session.email);
+            if (idx >= 0) {
+              item.rsvps.splice(idx, 1);
+              RTApp.toast("Keikutsertaan agenda dibatalkan.", "info");
+            } else {
+              item.rsvps.push(session.email);
+              RTApp.toast("Anda terdaftar mengikuti agenda RT.", "success");
+            }
+            RTApp.saveDb(cur);
+            render();
+          });
+        });
+        document.querySelectorAll("[data-del-info]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!confirm("Hapus pengumuman ini?")) return;
+            const cur = RTApp.loadDb();
+            cur.announcements = cur.announcements.filter((x) => x.id !== btn.dataset.delInfo);
+            RTApp.saveDb(cur);
+            RTApp.toast("Pengumuman dihapus.", "success");
+            render();
+          });
+        });
+
+        document.getElementById("complaint-list").innerHTML = db.complaints.map((c) => {
+          const badge = c.status === "Selesai" ? "badge-success" : c.status === "Sedang Diproses" ? "badge-warning" : "badge-primary";
+          return `
+            <div style="padding:14px 16px;border-radius:16px;background:var(--surface-variant);border:1px solid var(--outline-soft);">
+              <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:220px;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                    <span class="badge badge-cyan">${esc(c.kategori)}</span>
+                    <span class="badge ${badge}">${esc(c.status)}</span>
+                    <span style="font-size:0.75rem;color:var(--muted);align-self:center;">${esc(c.tanggal)}</span>
+                  </div>
+                  <h4 style="margin:0 0 4px;color:var(--text);">${esc(c.judul)}</h4>
+                  <p style="margin:0 0 6px;font-size:0.86rem;">${esc(c.deskripsi)}</p>
+                  <div style="font-size:0.78rem;color:var(--muted);">Pelapor: ${esc(c.reporterName)} • Lokasi: ${esc(c.lokasi)}</div>
+                  ${c.tanggapan ? `<div class="alert alert-info" style="margin-top:8px;"><strong>Tanggapan Pengurus:</strong> ${esc(c.tanggapan)}</div>` : ""}
+                </div>
+                <div style="display:flex;gap:6px;align-items:flex-start;">
+                  ${canEdit ? `<button class="btn btn-outline btn-sm" data-respond="${esc(c.id)}">Tanggapi</button>` : ""}
+                  ${canDelete ? `<button class="btn btn-danger btn-sm" data-del-c="${esc(c.id)}">Hapus</button>` : ""}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("") || `<div class="empty-state">Belum ada pengaduan warga.</div>`;
+
+        document.querySelectorAll("[data-respond]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cur = RTApp.loadDb();
+            const item = cur.complaints.find((x) => x.id === btn.dataset.respond);
+            if (!item) return;
+            const resp = prompt("Masukkan tanggapan pengurus RT:", item.tanggapan || "");
+            if (resp === null) return;
+            const nextStatus = confirm("Tandai pengaduan sebagai Selesai? (Cancel = Sedang Diproses)") ? "Selesai" : "Sedang Diproses";
+            item.tanggapan = resp.trim();
+            item.status = nextStatus;
+            RTApp.saveDb(cur);
+            RTApp.logActivity("RESPOND_COMPLAINT", `${item.judul} -> ${nextStatus}`);
+            RTApp.toast("Tanggapan pengaduan disimpan.", "success");
+            render();
+          });
+        });
+        document.querySelectorAll("[data-del-c]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!confirm("Hapus pengaduan ini?")) return;
+            const cur = RTApp.loadDb();
+            cur.complaints = cur.complaints.filter((x) => x.id !== btn.dataset.delC);
+            RTApp.saveDb(cur);
+            RTApp.toast("Pengaduan dihapus.", "success");
+            render();
+          });
+        });
+      }
+
+      document.getElementById("btn-add-info").addEventListener("click", () => document.getElementById("modal-info").classList.remove("hidden"));
+      document.getElementById("mi-close").addEventListener("click", () => document.getElementById("modal-info").classList.add("hidden"));
+      document.getElementById("form-info").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = RTApp.loadDb();
+        db.announcements.unshift({
+          id: "a_" + Date.now(),
+          kategori: document.getElementById("mi-kat").value,
+          tanggal: document.getElementById("mi-tgl").value,
+          judul: document.getElementById("mi-judul").value.trim(),
+          lokasi: document.getElementById("mi-lokasi").value.trim(),
+          isi: document.getElementById("mi-isi").value.trim(),
+          pinned: false,
+          rsvps: []
+        });
+        RTApp.saveDb(db);
+        document.getElementById("modal-info").classList.add("hidden");
+        e.target.reset();
+        RTApp.toast("Pengumuman berhasil dipublikasikan.", "success");
+        render();
+      });
+
+      document.getElementById("btn-add-complaint").addEventListener("click", () => document.getElementById("modal-complaint").classList.remove("hidden"));
+      document.getElementById("mc-close").addEventListener("click", () => document.getElementById("modal-complaint").classList.add("hidden"));
+      document.getElementById("form-complaint").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = RTApp.loadDb();
+        db.complaints.unshift({
+          id: "c_" + Date.now(),
+          reporterName: session.fullName,
+          reporterEmail: session.email,
+          kategori: document.getElementById("mc-kat").value,
+          lokasi: document.getElementById("mc-lokasi").value.trim(),
+          judul: document.getElementById("mc-judul").value.trim(),
+          deskripsi: document.getElementById("mc-desk").value.trim(),
+          status: "Menunggu Tindak Lanjut",
+          tanggapan: "",
+          tanggal: new Date().toISOString().slice(0, 10)
+        });
+        RTApp.saveDb(db);
+        RTApp.logActivity("SUBMIT_COMPLAINT", document.getElementById("mc-judul").value.trim());
+        document.getElementById("modal-complaint").classList.add("hidden");
+        e.target.reset();
+        RTApp.toast("Pengaduan Anda terkirim.", "success");
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

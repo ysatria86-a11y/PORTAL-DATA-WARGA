@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Data Warga RT 02</string>
+    <string name="app_subtitle">RT 02 RW 08 • Kel. Pasir Kuda, Kec. Bogor Barat</string>
+    <string name="privacy_warning_title">Peringatan Privasi Data Pribadi</string>
+    <string name="privacy_warning_body">Data NIK dan Nomor Kartu Keluarga (KK) bersifat rahasia sesuai UU Perlindungan Data Pribadi. Akses aplikasi dan dokumen ekspor dibatasi hanya untuk Pengurus RT 02 RW 08.</string>
+    <string name="sign_in_email_password">Masuk dengan Email &amp; Password</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="email_label">Email</string>
+    <string name="password_label">Password</string>
+    <string name="sign_out">Keluar Akun</string>
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_warga">Data Warga</string>
+    <string name="nav_klasifikasi">Prioritas</string>
+    <string name="nav_komunikasi">Info RT</string>
+    <string name="nav_surat">Surat</string>
+    <string name="nav_keuangan">Keuangan</string>
+    <string name="nav_kk">Kartu Keluarga</string>
+    <string name="nav_transfer">Ekspor/Impor</string>
+</resources>

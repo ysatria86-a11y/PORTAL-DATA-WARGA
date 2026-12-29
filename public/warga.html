@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Warga &amp; KK — RT 02 RW 08</title>
+  <link rel="icon" href="assets/logo_sektor2_rt.png" type="image/png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content" id="page-root">
+        <div class="tabs">
+          <button class="tab-btn active" data-sub="warga">Daftar Warga</button>
+          <button class="tab-btn" data-sub="kk">Kartu Keluarga (KK)</button>
+          <button class="tab-btn" data-sub="prioritas">Klasifikasi Prioritas</button>
+        </div>
+
+        <section class="card" id="sec-warga">
+          <div class="card-header">
+            <div>
+              <h3>Database Warga RT 02</h3>
+              <p>Pencarian, filter status tinggal, penyamaran digit sensitif NIK/KK, &amp; ekspor CSV</p>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-outline btn-sm" id="btn-toggle-mask">👁 Tampilkan NIK Utuh</button>
+              <button class="btn btn-outline btn-sm" id="btn-export-csv">⬇ Ekspor CSV</button>
+              <button class="btn btn-primary btn-sm" id="btn-add-warga">+ Tambah Warga</button>
+            </div>
+          </div>
+          <div class="toolbar" style="margin-bottom:12px;">
+            <input type="text" class="input" id="f-search" placeholder="Cari nama, NIK, atau nomor rumah...">
+            <select class="select" id="f-status">
+              <option value="">Semua Status Tinggal</option>
+              <option value="Tetap">Tetap</option>
+              <option value="Sementara">Sementara (Kontrak/Kost)</option>
+            </select>
+            <select class="select" id="f-gender">
+              <option value="">Semua Gender</option>
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama Lengkap</th>
+                  <th>NIK</th>
+                  <th>Gender / Umur</th>
+                  <th>Rumah</th>
+                  <th>Status Tinggal</th>
+                  <th>Prioritas</th>
+                  <th style="text-align:right;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-warga"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card hidden" id="sec-kk">
+          <div class="card-header">
+            <div>
+              <h3>Daftar Kartu Keluarga (KK)</h3>
+              <p>Rekap kepala keluarga, status rumah (Milik/Kontrak/Kost), dan jumlah jiwa</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No. KK</th>
+                  <th>Kepala Keluarga</th>
+                  <th>Alamat / No. Rumah</th>
+                  <th>Status Rumah</th>
+                  <th>Jumlah Anggota</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-kk"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card hidden" id="sec-prioritas">
+          <div class="card-header">
+            <div>
+              <h3>Klasifikasi Khusus &amp; Prioritas</h3>
+              <p>Warga penerima Bansos, Lansia, atau catatan pendampingan khusus RT</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>No. Rumah</th>
+                  <th>Umur</th>
+                  <th>Kategori Prioritas</th>
+                  <th>Catatan Pendampingan</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-prioritas"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Tambah/Edit Warga -->
+  <div id="modal-warga" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="mw-title">Tambah Data Warga</h3>
+        <button class="btn btn-outline btn-sm" id="mw-close">Tutup</button>
+      </div>
+      <form id="form-warga" class="form-grid">
+        <input type="hidden" id="mw-id">
+        <div class="form-group">
+          <label>NIK (16 digit)</label>
+          <input class="input mono" id="mw-nik" maxlength="16" required>
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input class="input" id="mw-nama" required>
+        </div>
+        <div class="form-group">
+          <label>Nomor KK</label>
+          <input class="input mono" id="mw-kk" maxlength="16" required>
+        </div>
+        <div class="form-group">
+          <label>Nomor Rumah</label>
+          <input class="input" id="mw-rumah" required>
+        </div>
+        <div class="form-group">
+          <label>Tempat Lahir</label>
+          <input class="input" id="mw-tempat" required>
+        </div>
+        <div class="form-group">
+          <label>Tanggal Lahir</label>
+          <input type="date" class="input" id="mw-tgl" required>
+        </div>
+        <div class="form-group">
+          <label>Jenis Kelamin</label>
+          <select class="select" id="mw-gender">
+            <option value="Laki-laki">Laki-laki</option>
+            <option value="Perempuan">Perempuan</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status Tinggal</label>
+          <select class="select" id="mw-tinggal">
+            <option value="Tetap">Tetap</option>
+            <option value="Sementara">Sementara</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Pekerjaan</label>
+          <input class="input" id="mw-kerja" placeholder="Karyawan Swasta / Pelajar">
+        </div>
+        <div class="form-group">
+          <label>Klasifikasi Prioritas (Opsional)</label>
+          <select class="select" id="mw-prioritas">
+            <option value="">Reguler</option>
+            <option value="Penerima Bansos">Penerima Bansos</option>
+            <option value="Lansia">Lansia</option>
+            <option value="Disabilitas">Disabilitas</option>
+            <option value="Ibu Hamil">Ibu Hamil</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Catatan</label>
+          <input class="input" id="mw-catatan" placeholder="Catatan tambahan">
+        </div>
+        <div class="form-group full">
+          <button type="submit" class="btn btn-primary btn-block">Simpan Data Warga</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const session = RTApp.renderAppShell("warga", "Data Warga & Kartu Keluarga", "Registry kependudukan terproteksi RBAC");
+      if (!session) return;
+
+      const esc = RTApp.esc;
+      const canView = RTApp.hasPermission("VIEW_CITIZEN_RECORDS");
+      if (!canView) {
+        document.getElementById("page-root").innerHTML = `
+          <div class="card alert alert-warning">
+            <strong>Akses Dibatasi.</strong> Role <strong>${esc(RTApp.ROLE_LABELS[session.role])}</strong> tidak memiliki izin melihat database lengkap Warga &amp; Kartu Keluarga (privasi PII).
+          </div>
+        `;
+        return;
+      }
+
+      const canCreate = RTApp.hasPermission("CREATE_DATA");
+      const canEdit = RTApp.hasPermission("EDIT_DATA");
+      const canDelete = RTApp.hasPermission("DELETE_DATA");
+      let maskSensitive = true;
+
+      if (!canCreate) document.getElementById("btn-add-warga").classList.add("hidden");
+
+      const switchSub = (sub) => {
+        document.querySelectorAll("[data-sub]").forEach((b) => b.classList.toggle("active", b.dataset.sub === sub));
+        document.getElementById("sec-warga").classList.toggle("hidden", sub !== "warga");
+        document.getElementById("sec-kk").classList.toggle("hidden", sub !== "kk");
+        document.getElementById("sec-prioritas").classList.toggle("hidden", sub !== "prioritas");
+      };
+      document.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => switchSub(b.dataset.sub)));
+      if (location.hash === "#kk") switchSub("kk");
+      if (location.hash === "#prioritas") switchSub("prioritas");
+
+      function renderAll() {
+        const db = RTApp.loadDb();
+        const q = document.getElementById("f-search").value.trim().toLowerCase();
+        const st = document.getElementById("f-status").value;
+        const g = document.getElementById("f-gender").value;
+
+        const filtered = db.residents.filter((r) => {
+          const matchQ = !q || r.namaLengkap.toLowerCase().includes(q) || r.nik.includes(q) || r.nomorRumah.toLowerCase().includes(q);
+          const matchSt = !st || r.statusTinggal === st;
+          const matchG = !g || r.jenisKelamin === g;
+          return matchQ && matchSt && matchG;
+        });
+
+        document.getElementById("tbody-warga").innerHTML = filtered.length ? filtered.map((r) => `
+          <tr>
+            <td><strong>${esc(r.namaLengkap)}</strong><div style="font-size:0.75rem;color:var(--muted);">${esc(r.pekerjaan || "-")}</div></td>
+            <td class="mono">${esc(maskSensitive ? RTApp.maskDigits(r.nik, 4) : r.nik)}</td>
+            <td>${esc(r.jenisKelamin)} • ${RTApp.calcAge(r.tanggalLahir)} th</td>
+            <td>No. ${esc(r.nomorRumah)}</td>
+            <td><span class="badge ${r.statusTinggal === "Tetap" ? "badge-success" : "badge-warning"}">${esc(r.statusTinggal)}</span></td>
+            <td>${r.prioritas ? `<span class="badge badge-cyan">${esc(r.prioritas)}</span>` : "-"}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              ${canEdit ? `<button class="btn btn-outline btn-sm" data-edit="${esc(r.id)}">Edit</button>` : ""}
+              ${canDelete ? `<button class="btn btn-danger btn-sm" data-del="${esc(r.id)}">Hapus</button>` : ""}
+            </td>
+          </tr>
+        `).join("") : `<tr><td colspan="7" class="empty-state">Tidak ada warga yang cocok dengan filter.</td></tr>`;
+
+        document.querySelectorAll("[data-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => openModal(btn.dataset.edit));
+        });
+        document.querySelectorAll("[data-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!confirm("Hapus data warga ini secara permanen?")) return;
+            const cur = RTApp.loadDb();
+            const target = cur.residents.find((x) => x.id === btn.dataset.del);
+            cur.residents = cur.residents.filter((x) => x.id !== btn.dataset.del);
+            RTApp.saveDb(cur);
+            RTApp.logActivity("DELETE_WARGA", `Menghapus warga ${target ? target.namaLengkap : btn.dataset.del}`);
+            RTApp.toast("Data warga dihapus permanen.", "success");
+            renderAll();
+          });
+        });
+
+        document.getElementById("tbody-kk").innerHTML = db.households.map((kk) => {
+          const members = db.residents.filter((r) => r.nomorKk === kk.nomorKk).length;
+          return `
+            <tr>
+              <td class="mono">${esc(maskSensitive ? RTApp.maskDigits(kk.nomorKk, 4) : kk.nomorKk)}</td>
+              <td><strong>${esc(kk.kepalaKeluarga)}</strong></td>
+              <td>${esc(kk.alamat)} (No. ${esc(kk.nomorRumah)})</td>
+              <td><span class="badge ${kk.statusRumah === "Milik Sendiri" ? "badge-success" : "badge-warning"}">${esc(kk.statusRumah)}</span></td>
+              <td>${members} jiwa</td>
+            </tr>
+          `;
+        }).join("");
+
+        const prio = db.residents.filter((r) => r.prioritas || RTApp.calcAge(r.tanggalLahir) >= 60);
+        document.getElementById("tbody-prioritas").innerHTML = prio.length ? prio.map((r) => `
+          <tr>
+            <td><strong>${esc(r.namaLengkap)}</strong></td>
+            <td>No. ${esc(r.nomorRumah)}</td>
+            <td>${RTApp.calcAge(r.tanggalLahir)} th</td>
+            <td><span class="badge badge-cyan">${esc(r.prioritas || "Lansia")}</span></td>
+            <td>${esc(r.catatan || "-")}</td>
+          </tr>
+        `).join("") : `<tr><td colspan="5" class="empty-state">Belum ada warga klasifikasi prioritas.</td></tr>`;
+      }
+
+      document.getElementById("f-search").addEventListener("input", renderAll);
+      document.getElementById("f-status").addEventListener("change", renderAll);
+      document.getElementById("f-gender").addEventListener("change", renderAll);
+      document.getElementById("btn-toggle-mask").addEventListener("click", (e) => {
+        maskSensitive = !maskSensitive;
+        e.currentTarget.textContent = maskSensitive ? "👁 Tampilkan NIK Utuh" : "🙈 Samarkan NIK";
+        renderAll();
+      });
+
+      document.getElementById("btn-export-csv").addEventListener("click", () => {
+        const db = RTApp.loadDb();
+        const header = "nik,nomor_kk,nama_lengkap,tempat_lahir,tanggal_lahir,jenis_kelamin,nomor_rumah,status_tinggal,pekerjaan,prioritas";
+        const rows = db.residents.map((r) =>
+          [r.nik, r.nomorKk, r.namaLengkap, r.tempatLahir, r.tanggalLahir, r.jenisKelamin, r.nomorRumah, r.statusTinggal, r.pekerjaan, r.prioritas]
+            .map((v) => `"${String(v || "").replace(/"/g, '""')}"`).join(",")
+        );
+        RTApp.downloadFile("data_warga_rt02.csv", [header, ...rows].join("\n"), "text/csv;charset=utf-8;");
+        RTApp.logActivity("EXPORT_CSV", `Ekspor CSV (${db.residents.length} warga).`);
+        RTApp.toast("File CSV berhasil diunduh.", "success");
+      });
+
+      const modal = document.getElementById("modal-warga");
+      const openModal = (editId) => {
+        document.getElementById("form-warga").reset();
+        document.getElementById("mw-id").value = editId || "";
+        if (editId) {
+          const r = RTApp.loadDb().residents.find((x) => x.id === editId);
+          if (!r) return;
+          document.getElementById("mw-title").textContent = "Edit Data Warga";
+          document.getElementById("mw-nik").value = r.nik;
+          document.getElementById("mw-nama").value = r.namaLengkap;
+          document.getElementById("mw-kk").value = r.nomorKk;
+          document.getElementById("mw-rumah").value = r.nomorRumah;
+          document.getElementById("mw-tempat").value = r.tempatLahir;
+          document.getElementById("mw-tgl").value = r.tanggalLahir;
+          document.getElementById("mw-gender").value = r.jenisKelamin;
+          document.getElementById("mw-tinggal").value = r.statusTinggal;
+          document.getElementById("mw-kerja").value = r.pekerjaan || "";
+          document.getElementById("mw-prioritas").value = r.prioritas || "";
+          document.getElementById("mw-catatan").value = r.catatan || "";
+        } else {
+          document.getElementById("mw-title").textContent = "Tambah Data Warga";
+        }
+        modal.classList.remove("hidden");
+      };
+      document.getElementById("btn-add-warga").addEventListener("click", () => openModal(null));
+      document.getElementById("mw-close").addEventListener("click", () => modal.classList.add("hidden"));
+
+      document.getElementById("form-warga").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = RTApp.loadDb();
+        const id = document.getElementById("mw-id").value;
+        const payload = {
+          id: id || "w_" + Date.now(),
+          nik: document.getElementById("mw-nik").value.trim(),
+          namaLengkap: document.getElementById("mw-nama").value.trim(),
+          nomorKk: document.getElementById("mw-kk").value.trim(),
+          nomorRumah: document.getElementById("mw-rumah").value.trim(),
+          tempatLahir: document.getElementById("mw-tempat").value.trim(),
+          tanggalLahir: document.getElementById("mw-tgl").value,
+          jenisKelamin: document.getElementById("mw-gender").value,
+          statusTinggal: document.getElementById("mw-tinggal").value,
+          pekerjaan: document.getElementById("mw-kerja").value.trim(),
+          prioritas: document.getElementById("mw-prioritas").value,
+          catatan: document.getElementById("mw-catatan").value.trim()
+        };
+        if (id) {
+          const idx = db.residents.findIndex((x) => x.id === id);
+          if (idx >= 0) db.residents[idx] = { ...db.residents[idx], ...payload };
+          RTApp.logActivity("EDIT_WARGA", `Memperbarui ${payload.namaLengkap}`);
+        } else {
+          db.residents.unshift(payload);
+          RTApp.logActivity("CREATE_WARGA", `Menambah ${payload.namaLengkap}`);
+        }
+        RTApp.saveDb(db);
+        modal.classList.add("hidden");
+        RTApp.toast("Data warga berhasil disimpan.", "success");
+        renderAll();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

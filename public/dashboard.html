@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beranda — Data Warga RT 02 RW 08</title>
+  <link rel="icon" href="assets/logo_sektor2_rt.png" type="image/png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <!-- Hero Card -->
+        <div class="hero-banner">
+          <img class="hero-bg" src="assets/img_pasir_kuda_banner.jpg" alt="RT 02 RW 08 Pasir Kuda">
+          <div class="hero-logo-badge">
+            <img src="assets/logo_sektor2_rt.png" alt="Logo Sektor 2 RT">
+          </div>
+          <div class="hero-content">
+            <span class="badge badge-success" id="hero-role-badge">AKTIF</span>
+            <h1 id="hero-greeting">Selamat Datang</h1>
+            <p>Portal Terpadu Data Warga, Surat QR Code, Iuran, Buku Kas &amp; Keamanan RBAC — RT 02 RW 08 Pasir Kuda</p>
+          </div>
+        </div>
+
+        <!-- KPI Stats -->
+        <section class="kpi-grid" id="kpi-grid"></section>
+
+        <!-- Quick Action Grid -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Quick Action</h3>
+              <p>Pintasan cepat aktivitas harian RT 02 (otomatis menyesuaikan role akun)</p>
+            </div>
+          </div>
+          <div class="quick-grid" id="quick-actions"></div>
+        </section>
+
+        <div class="split-grid">
+          <!-- Age Distribution Bar Chart -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3>Distribusi Umur Warga</h3>
+                <p>Grafik batang kelompok usia berdasarkan tanggal lahir database warga</p>
+              </div>
+              <span class="badge badge-cyan" id="age-total-badge">0 Warga</span>
+            </div>
+            <div id="age-chart-container" style="width:100%;overflow-x:auto;"></div>
+          </section>
+
+          <!-- Icon Widget Menu -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3>Menu Layanan Widget</h3>
+                <p>Akses modul sesuai hak akses role aktif</p>
+              </div>
+            </div>
+            <div class="widget-grid" id="widget-menu"></div>
+          </section>
+        </div>
+
+        <!-- Recent Announcements -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Pengumuman &amp; Agenda Terdekat</h3>
+              <p>Informasi resmi pengurus RT 02 RW 08</p>
+            </div>
+            <a href="komunikasi.html" class="btn btn-outline btn-sm">Lihat Semua</a>
+          </div>
+          <div id="recent-announcements" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const session = RTApp.renderAppShell("dashboard", "Beranda Dashboard", "Ringkasan Operasional RT 02 RW 08 Pasir Kuda");
+      if (!session) return;
+
+      const db = RTApp.loadDb();
+      const esc = RTApp.esc;
+      document.getElementById("hero-greeting").textContent = `Halo, ${session.fullName}`;
+      document.getElementById("hero-role-badge").textContent = `ROLE: ${RTApp.ROLE_LABELS[session.role] || session.role}`;
+
+      const totalWarga = db.residents.length;
+      const totalKk = db.households.length;
+      const laki = db.residents.filter((r) => r.jenisKelamin === "Laki-laki").length;
+      const perempuan = db.residents.filter((r) => r.jenisKelamin === "Perempuan").length;
+      const sementara = db.residents.filter((r) => r.statusTinggal === "Sementara").length;
+      const totalMasuk = db.cashTransactions.filter((t) => t.tipe === "Pemasukan").reduce((s, t) => s + Number(t.nominal), 0);
+      const totalKeluar = db.cashTransactions.filter((t) => t.tipe === "Pengeluaran" && t.approval === "Disetujui").reduce((s, t) => s + Number(t.nominal), 0);
+      const saldoKas = totalMasuk - totalKeluar;
+      const pendingSurat = db.letters.filter((l) => l.statusPersetujuan === "Menunggu").length;
+      const pendingExp = db.cashTransactions.filter((t) => t.tipe === "Pengeluaran" && t.approval === "Menunggu").length;
+      const pendingDues = db.dues.filter((d) => d.verifikasi === "Menunggu").length;
+      const totalPending = pendingSurat + pendingExp + pendingDues;
+
+      const kpis = [
+        { label: "Total Kepala Keluarga", val: totalKk, sub: "KK terdaftar" },
+        { label: "Total Jiwa Warga", val: totalWarga, sub: `${laki} L • ${perempuan} P` },
+        { label: "Warga Pendatang", val: sementara, sub: "Kontrak / Kost" },
+        { label: "Saldo Kas RT", val: RTApp.rupiah(saldoKas), sub: "Otomatis dari buku kas" }
+      ];
+      if (RTApp.hasPermission("APPROVE_WORKFLOW")) {
+        kpis.push({ label: "Menunggu Persetujuan", val: totalPending, sub: `${pendingSurat} surat • ${pendingExp} kas • ${pendingDues} iuran` });
+      }
+      document.getElementById("kpi-grid").innerHTML = kpis.map((k) => `
+        <div class="kpi-card">
+          <span class="kpi-label">${esc(k.label)}</span>
+          <span class="kpi-val">${esc(k.val)}</span>
+          <span class="kpi-sub">${esc(k.sub)}</span>
+        </div>
+      `).join("");
+
+      // Quick Actions (filtered by role)
+      const actions = [
+        { title: "Ajukan Surat Baru", sub: "11 template otomatis QR", icon: "📄", href: "surat.html", perm: "SUBMIT_LETTER" },
+        { title: "Catat Transaksi Kas", sub: "Pemasukan / pengeluaran", icon: "💸", href: "keuangan.html#kas", perm: "CREATE_DATA" },
+        { title: "Persetujuan Tertunda", sub: `${totalPending} item perlu ACC`, icon: "✅", href: "surat.html", perm: "APPROVE_WORKFLOW" },
+        { title: "Bayar Iuran Warga", sub: "Cek tagihan & unggah bukti", icon: "💳", href: "keuangan.html", perm: "PAY_DUES" },
+        { title: "Sampaikan Pengaduan", sub: "Pantau tindak lanjut RT", icon: "📣", href: "komunikasi.html#pengaduan", perm: "SUBMIT_COMPLAINT" }
+      ].filter((a) => RTApp.hasPermission(a.perm));
+
+      document.getElementById("quick-actions").innerHTML = actions.map((a) => `
+        <a class="quick-tile" href="${a.href}">
+          <div class="tile-icon">${a.icon}</div>
+          <div>
+            <div style="font-weight:700;font-size:0.92rem;color:var(--text);">${esc(a.title)}</div>
+            <div style="font-size:0.78rem;color:var(--muted);">${esc(a.sub)}</div>
+          </div>
+        </a>
+      `).join("");
+
+      // Icon Widgets (filtered by role)
+      const widgets = [
+        { label: "Data Warga", icon: "👥", href: "warga.html", perm: "VIEW_CITIZEN_RECORDS" },
+        { label: "Kartu KK", icon: "🏠", href: "warga.html#kk", perm: "VIEW_CITIZEN_RECORDS" },
+        { label: "Prioritas", icon: "⭐", href: "warga.html#prioritas", perm: "VIEW_CITIZEN_RECORDS" },
+        { label: "Info & Agenda", icon: "📢", href: "komunikasi.html", perm: "VIEW_ANNOUNCEMENTS" },
+        { label: "Surat QR", icon: "📜", href: "surat.html", perm: "SUBMIT_LETTER" },
+        { label: "Iuran & Kas", icon: "💰", href: "keuangan.html", perm: "VIEW_DUES" },
+        { label: "Backup JSON", icon: "💾", href: "backup.html", perm: "BACKUP_RESTORE" },
+        { label: "User & RBAC", icon: "🛡️", href: "rbac.html", perm: "MANAGE_USERS" }
+      ].filter((w) => RTApp.hasPermission(w.perm));
+
+      document.getElementById("widget-menu").innerHTML = widgets.map((w) => `
+        <a class="widget-item" href="${w.href}">
+          <span style="font-size:1.6rem;">${w.icon}</span>
+          <span>${esc(w.label)}</span>
+        </a>
+      `).join("");
+
+      // SVG Bar Chart: Age Distribution
+      const buckets = [
+        { label: "0–5", sub: "Balita", count: 0, color: "#22d3ee" },
+        { label: "6–17", sub: "Anak", count: 0, color: "#3b82f6" },
+        { label: "18–25", sub: "Pemuda", count: 0, color: "#60a5fa" },
+        { label: "26–45", sub: "Dewasa", count: 0, color: "#10b981" },
+        { label: "46–59", sub: "Pra-Lansia", count: 0, color: "#f59e0b" },
+        { label: "60+", sub: "Lansia", count: 0, color: "#f87171" }
+      ];
+      db.residents.forEach((r) => {
+        const age = RTApp.calcAge(r.tanggalLahir);
+        if (age <= 5) buckets[0].count++;
+        else if (age <= 17) buckets[1].count++;
+        else if (age <= 25) buckets[2].count++;
+        else if (age <= 45) buckets[3].count++;
+        else if (age <= 59) buckets[4].count++;
+        else buckets[5].count++;
+      });
+      document.getElementById("age-total-badge").textContent = `${totalWarga} Warga`;
+      const maxVal = Math.max(1, ...buckets.map((b) => b.count));
+      const chartW = 540, chartH = 220, padL = 32, padB = 46, padT = 24;
+      const plotW = chartW - padL - 16;
+      const plotH = chartH - padT - padB;
+      const slot = plotW / buckets.length;
+      const barW = slot * 0.56;
+
+      let gridLines = "";
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH * i) / 4;
+        const val = Math.round(maxVal - (maxVal * i) / 4);
+        gridLines += `
+          <line x1="${padL}" y1="${y}" x2="${chartW - 12}" y2="${y}" stroke="#1d2c4d" stroke-dasharray="4 4"/>
+          <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#8c9bb5" font-size="11">${val}</text>
+        `;
+      }
+      const bars = buckets.map((b, i) => {
+        const x = padL + i * slot + (slot - barW) / 2;
+        const h = (b.count / maxVal) * plotH;
+        const y = padT + plotH - h;
+        return `
+          <g>
+            <rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2, h)}" rx="8" fill="${b.color}" opacity="0.92">
+              <title>${b.sub} (${b.label} th): ${b.count} jiwa</title>
+            </rect>
+            <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">${b.count}</text>
+            <text x="${x + barW / 2}" y="${chartH - 22}" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">${b.label}</text>
+            <text x="${x + barW / 2}" y="${chartH - 8}" text-anchor="middle" fill="#8c9bb5" font-size="10">${b.sub}</text>
+          </g>
+        `;
+      }).join("");
+      document.getElementById("age-chart-container").innerHTML = `
+        <svg viewBox="0 0 ${chartW} ${chartH}" style="width:100%;max-width:600px;height:auto;display:block;margin:0 auto;">
+          ${gridLines}
+          ${bars}
+        </svg>
+      `;
+
+      // Recent announcements
+      const annWrap = document.getElementById("recent-announcements");
+      const sorted = [...db.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).slice(0, 3);
+      annWrap.innerHTML = sorted.map((a) => `
+        <div style="padding:12px 14px;border-radius:14px;background:var(--surface-variant);border:1px solid var(--outline-soft);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px;">
+              <span class="badge badge-cyan">${esc(a.kategori)}</span>
+              ${a.pinned ? '<span class="badge badge-warning">Disematkan</span>' : ""}
+            </div>
+            <strong style="color:var(--text);">${esc(a.judul)}</strong>
+            <div style="font-size:0.82rem;color:var(--muted);">${esc(a.isi)}</div>
+          </div>
+          <div style="text-align:right;font-size:0.78rem;color:var(--muted);">
+            <div>📅 ${esc(a.tanggal)}</div>
+            <div>📍 ${esc(a.lokasi)}</div>
+          </div>
+        </div>
+      `).join("");
+    })();
+  </script>
+</body>
+</html>

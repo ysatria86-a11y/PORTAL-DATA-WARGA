@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keuangan &amp; Iuran — RT 02 RW 08</title>
+  <link rel="icon" href="assets/logo_sektor2_rt.png" type="image/png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <section class="kpi-grid" id="fin-kpis"></section>
+
+        <div class="tabs no-print">
+          <button class="tab-btn active" data-sub="iuran">Iuran Warga</button>
+          <button class="tab-btn" data-sub="kas">Buku Kas &amp; Arus Kas</button>
+          <button class="tab-btn" data-sub="laporan">Laporan &amp; Grafik</button>
+        </div>
+
+        <!-- TAB: IURAN -->
+        <section class="card" id="sec-iuran">
+          <div class="card-header">
+            <div>
+              <h3>Manajemen Iuran Warga per KK</h3>
+              <p>Iuran bulanan, keamanan, kebersihan, sosial &amp; kegiatan khusus — bayar tunai/transfer, verifikasi bendahara &amp; pengingat WA</p>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-outline btn-sm" id="btn-gen-dues">+ Terbitkan Tagihan Bulanan</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Periode</th>
+                  <th>Kepala Keluarga</th>
+                  <th>Jenis Iuran</th>
+                  <th>Nominal / Terbayar</th>
+                  <th>Status</th>
+                  <th>Verifikasi</th>
+                  <th style="text-align:right;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-dues"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB: BUKU KAS -->
+        <section class="card hidden" id="sec-kas">
+          <div class="card-header">
+            <div>
+              <h3>Buku Kas &amp; Arus Kas RT</h3>
+              <p>Transparansi pemasukan/pengeluaran, unggah bukti transaksi, &amp; persetujuan pengeluaran Ketua RT</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-add-tx">+ Catat Transaksi</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Tipe</th>
+                  <th>Kategori &amp; Keterangan</th>
+                  <th>Nominal</th>
+                  <th>Persetujuan RT</th>
+                  <th style="text-align:right;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-kas"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB: LAPORAN -->
+        <section class="card hidden" id="sec-laporan">
+          <div class="card-header">
+            <div>
+              <h3>Laporan Keuangan &amp; Grafik Arus Kas</h3>
+              <p>Rekapitulasi otomatis pemasukan vs pengeluaran yang transparan bagi warga</p>
+            </div>
+            <div class="toolbar no-print">
+              <button class="btn btn-outline btn-sm" id="btn-export-fin">⬇ Ekspor CSV / Excel</button>
+              <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Cetak Laporan PDF</button>
+            </div>
+          </div>
+          <div id="fin-chart" style="width:100%;overflow-x:auto;"></div>
+          <div id="fin-summary-table" style="margin-top:16px;"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Bayar Iuran -->
+  <div id="modal-pay" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-head">
+        <h3>Catat Pembayaran Iuran</h3>
+        <button class="btn btn-outline btn-sm" id="mp-close">Tutup</button>
+      </div>
+      <form id="form-pay" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="mp-id">
+        <div id="mp-info" class="alert alert-info"></div>
+        <div class="form-group">
+          <label>Jumlah Bayar (Rp)</label>
+          <input type="number" class="input mono" id="mp-amount" min="1000" required>
+        </div>
+        <div class="form-group">
+          <label>Metode Pembayaran</label>
+          <select class="select" id="mp-method">
+            <option>Transfer</option>
+            <option>Tunai</option>
+            <option>QRIS</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Upload Bukti Transfer (Opsional)</label>
+          <input type="file" class="input" id="mp-file" accept=".jpg,.jpeg,.png,.pdf">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Kirim Pembayaran</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Transaksi Kas -->
+  <div id="modal-tx" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-head">
+        <h3>Catat Transaksi Buku Kas</h3>
+        <button class="btn btn-outline btn-sm" id="mtx-close">Tutup</button>
+      </div>
+      <form id="form-tx" class="form-grid">
+        <div class="form-group">
+          <label>Tipe Transaksi</label>
+          <select class="select" id="mtx-tipe">
+            <option value="Pemasukan">Pemasukan</option>
+            <option value="Pengeluaran">Pengeluaran</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tanggal</label>
+          <input type="date" class="input" id="mtx-tgl" required>
+        </div>
+        <div class="form-group">
+          <label>Kategori</label>
+          <select class="select" id="mtx-kat"></select>
+        </div>
+        <div class="form-group">
+          <label>Nominal (Rp)</label>
+          <input type="number" class="input mono" id="mtx-nom" min="1000" required>
+        </div>
+        <div class="form-group full">
+          <label>Keterangan</label>
+          <input class="input" id="mtx-ket" required>
+        </div>
+        <div class="form-group full">
+          <label>Upload Bukti Transaksi (Opsional)</label>
+          <input type="file" class="input" id="mtx-file" accept=".jpg,.jpeg,.png,.pdf">
+        </div>
+        <div class="form-group full">
+          <button type="submit" class="btn btn-primary btn-block">Simpan Transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const session = RTApp.renderAppShell("keuangan", "Keuangan & Iuran Warga", "Buku Kas Transparan, Iuran per KK & Laporan Otomatis");
+      if (!session) return;
+
+      const esc = RTApp.esc;
+      const canCreate = RTApp.hasPermission("CREATE_DATA");
+      const canApprove = RTApp.hasPermission("APPROVE_WORKFLOW");
+      const canDelete = RTApp.hasPermission("DELETE_DATA");
+      if (!canCreate) {
+        document.getElementById("btn-gen-dues").classList.add("hidden");
+        document.getElementById("btn-add-tx").classList.add("hidden");
+      }
+
+      const switchSub = (s) => {
+        document.querySelectorAll("[data-sub]").forEach((b) => b.classList.toggle("active", b.dataset.sub === s));
+        document.getElementById("sec-iuran").classList.toggle("hidden", s !== "iuran");
+        document.getElementById("sec-kas").classList.toggle("hidden", s !== "kas");
+        document.getElementById("sec-laporan").classList.toggle("hidden", s !== "laporan");
+      };
+      document.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => switchSub(b.dataset.sub)));
+      if (location.hash === "#kas") switchSub("kas");
+      if (location.hash === "#laporan") switchSub("laporan");
+
+      const updateCatOptions = () => {
+        const tipe = document.getElementById("mtx-tipe").value;
+        const list = tipe === "Pemasukan" ? RTApp.INCOME_CATEGORIES : RTApp.EXPENSE_CATEGORIES;
+        document.getElementById("mtx-kat").innerHTML = list.map((c) => `<option>${esc(c)}</option>`).join("");
+      };
+      document.getElementById("mtx-tipe").addEventListener("change", updateCatOptions);
+      updateCatOptions();
+
+      function renderAll() {
+        const db = RTApp.loadDb();
+        const totalIn = db.cashTransactions.filter((t) => t.tipe === "Pemasukan").reduce((s, t) => s + Number(t.nominal), 0);
+        const totalOut = db.cashTransactions.filter((t) => t.tipe === "Pengeluaran" && t.approval === "Disetujui").reduce((s, t) => s + Number(t.nominal), 0);
+        const saldo = totalIn - totalOut;
+        const tunggakan = db.dues.reduce((s, d) => s + Math.max(0, Number(d.nominal) - Number(d.terbayar)), 0);
+
+        document.getElementById("fin-kpis").innerHTML = `
+          <div class="kpi-card"><span class="kpi-label">Saldo Kas RT</span><span class="kpi-val">${RTApp.rupiah(saldo)}</span><span class="kpi-sub">Pemasukan - pengeluaran disetujui</span></div>
+          <div class="kpi-card"><span class="kpi-label">Total Pemasukan</span><span class="kpi-val" style="color:var(--on-secondary-container);">${RTApp.rupiah(totalIn)}</span><span class="kpi-sub">Kas masuk tercatat</span></div>
+          <div class="kpi-card"><span class="kpi-label">Total Pengeluaran</span><span class="kpi-val" style="color:var(--on-error-container);">${RTApp.rupiah(totalOut)}</span><span class="kpi-sub">Telah di-ACC Ketua RT</span></div>
+          <div class="kpi-card"><span class="kpi-label">Total Tunggakan Iuran</span><span class="kpi-val" style="color:var(--on-warning-container);">${RTApp.rupiah(tunggakan)}</span><span class="kpi-sub">Rekap per KK</span></div>
+        `;
+
+        document.getElementById("tbody-dues").innerHTML = db.dues.map((d) => {
+          const stBadge = d.status === "Lunas" ? "badge-success" : d.status === "Sebagian" ? "badge-warning" : "badge-danger";
+          const vBadge = d.verifikasi === "Terverifikasi" ? "badge-cyan" : d.verifikasi === "Menunggu" ? "badge-warning" : "badge-primary";
+          const sisa = Math.max(0, Number(d.nominal) - Number(d.terbayar));
+          const waText = encodeURIComponent(`Yth. Bapak/Ibu ${d.kepalaKeluarga}, mohon konfirmasi ${d.jenis} periode ${d.bulan} sebesar ${RTApp.rupiah(sisa)}. Terima kasih — Pengurus RT 02 RW 08.`);
+          return `
+            <tr>
+              <td class="mono">${esc(d.bulan)}</td>
+              <td><strong>${esc(d.kepalaKeluarga)}</strong></td>
+              <td>${esc(d.jenis)}</td>
+              <td class="mono">${RTApp.rupiah(d.terbayar)} / ${RTApp.rupiah(d.nominal)}</td>
+              <td><span class="badge ${stBadge}">${esc(d.status)}</span></td>
+              <td><span class="badge ${vBadge}">${esc(d.verifikasi)}</span></td>
+              <td style="text-align:right;white-space:nowrap;">
+                ${sisa > 0 ? `<button class="btn btn-primary btn-sm" data-pay="${esc(d.id)}">Bayar</button>` : ""}
+                ${canApprove && d.verifikasi === "Menunggu" ? `<button class="btn btn-success btn-sm" data-verify="${esc(d.id)}">Verifikasi</button>` : ""}
+                ${canApprove && sisa > 0 && d.noHp ? `<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="https://wa.me/62${esc(d.noHp.replace(/^0/, ""))}?text=${waText}">WA</a>` : ""}
+              </td>
+            </tr>
+          `;
+        }).join("") || `<tr><td colspan="7" class="empty-state">Belum ada tagihan iuran.</td></tr>`;
+
+        document.querySelectorAll("[data-pay]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const d = RTApp.loadDb().dues.find((x) => x.id === btn.dataset.pay);
+            if (!d) return;
+            document.getElementById("mp-id").value = d.id;
+            document.getElementById("mp-info").textContent = `${d.kepalaKeluarga} — ${d.jenis} (${d.bulan}). Sisa tagihan: ${RTApp.rupiah(d.nominal - d.terbayar)}.`;
+            document.getElementById("mp-amount").value = Math.max(0, d.nominal - d.terbayar);
+            document.getElementById("modal-pay").classList.remove("hidden");
+          });
+        });
+        document.querySelectorAll("[data-verify]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cur = RTApp.loadDb();
+            const d = cur.dues.find((x) => x.id === btn.dataset.verify);
+            if (!d) return;
+            d.verifikasi = "Terverifikasi";
+            RTApp.saveDb(cur);
+            RTApp.logActivity("VERIFY_DUES", `Verifikasi iuran ${d.kepalaKeluarga} (${d.bulan})`);
+            RTApp.toast("Pembayaran iuran diverifikasi bendahara.", "success");
+            renderAll();
+          });
+        });
+
+        document.getElementById("tbody-kas").innerHTML = db.cashTransactions.map((t) => `
+          <tr>
+            <td class="mono">${esc(t.tanggal)}</td>
+            <td><span class="badge ${t.tipe === "Pemasukan" ? "badge-success" : "badge-danger"}">${esc(t.tipe)}</span></td>
+            <td><strong>${esc(t.kategori)}</strong><div style="font-size:0.76rem;color:var(--muted);">${esc(t.keterangan)} ${t.buktiNama ? `• 📎 ${esc(t.buktiNama)}` : ""}</div></td>
+            <td class="mono">${RTApp.rupiah(t.nominal)}</td>
+            <td><span class="badge ${t.approval === "Disetujui" ? "badge-cyan" : "badge-warning"}">${esc(t.approval)}</span></td>
+            <td style="text-align:right;white-space:nowrap;">
+              ${canApprove && t.approval === "Menunggu" ? `<button class="btn btn-success btn-sm" data-acc-tx="${esc(t.id)}">ACC RT</button>` : ""}
+              ${canDelete ? `<button class="btn btn-danger btn-sm" data-del-tx="${esc(t.id)}">Hapus</button>` : ""}
+            </td>
+          </tr>
+        `).join("") || `<tr><td colspan="6" class="empty-state">Belum ada transaksi kas.</td></tr>`;
+
+        document.querySelectorAll("[data-acc-tx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cur = RTApp.loadDb();
+            const t = cur.cashTransactions.find((x) => x.id === btn.dataset.accTx);
+            if (!t) return;
+            t.approval = "Disetujui";
+            RTApp.saveDb(cur);
+            RTApp.logActivity("APPROVE_EXPENSE", `ACC pengeluaran ${t.kategori} ${RTApp.rupiah(t.nominal)}`);
+            RTApp.toast("Pengeluaran disetujui Ketua RT.", "success");
+            renderAll();
+          });
+        });
+        document.querySelectorAll("[data-del-tx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!confirm("Hapus transaksi ini secara permanen?")) return;
+            const cur = RTApp.loadDb();
+            cur.cashTransactions = cur.cashTransactions.filter((x) => x.id !== btn.dataset.delTx);
+            RTApp.saveDb(cur);
+            RTApp.toast("Transaksi dihapus.", "success");
+            renderAll();
+          });
+        });
+
+        // SVG Bar comparison chart
+        const maxC = Math.max(1, totalIn, totalOut, Math.abs(saldo));
+        const chartH = 180;
+        const bars = [
+          { label: "Pemasukan", val: totalIn, color: "#10b981" },
+          { label: "Pengeluaran", val: totalOut, color: "#f87171" },
+          { label: "Saldo Akhir", val: Math.max(0, saldo), color: "#3b82f6" }
+        ];
+        document.getElementById("fin-chart").innerHTML = `
+          <svg viewBox="0 0 540 215" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto;">
+            ${bars.map((b, i) => {
+              const x = 60 + i * 165;
+              const h = (b.val / maxC) * 140;
+              const y = 165 - h;
+              return `
+                <rect x="${x}" y="${y}" width="88" height="${Math.max(4, h)}" rx="10" fill="${b.color}"/>
+                <text x="${x + 44}" y="${y - 8}" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${RTApp.rupiah(b.val)}</text>
+                <text x="${x + 44}" y="190" text-anchor="middle" fill="#8c9bb5" font-size="12" font-weight="600">${b.label}</text>
+              `;
+            }).join("")}
+          </svg>
+        `;
+      }
+
+      document.getElementById("btn-gen-dues").addEventListener("click", () => {
+        const db = RTApp.loadDb();
+        const bulan = new Date().toISOString().slice(0, 7);
+        const nominal = db.duesRates["Iuran Bulanan"] || 50000;
+        let created = 0;
+        db.households.forEach((kk) => {
+          const exists = db.dues.some((d) => d.kkId === kk.id && d.bulan === bulan && d.jenis === "Iuran Bulanan");
+          if (!exists) {
+            db.dues.unshift({ id: "d_" + Date.now() + "_" + created, bulan, kkId: kk.id, kepalaKeluarga: kk.kepalaKeluarga, noHp: "", jenis: "Iuran Bulanan", nominal, terbayar: 0, metode: "-", status: "Belum Lunas", verifikasi: "Belum Ada", buktiNama: "" });
+            created++;
+          }
+        });
+        RTApp.saveDb(db);
+        RTApp.toast(created ? `${created} tagihan Iuran Bulanan (${bulan}) diterbitkan.` : `Semua KK sudah punya tagihan ${bulan}.`, "success");
+        renderAll();
+      });
+
+      document.getElementById("mp-close").addEventListener("click", () => document.getElementById("modal-pay").classList.add("hidden"));
+      document.getElementById("form-pay").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = RTApp.loadDb();
+        const id = document.getElementById("mp-id").value;
+        const amt = Number(document.getElementById("mp-amount").value) || 0;
+        const d = db.dues.find((x) => x.id === id);
+        if (!d) return;
+        d.terbayar = Math.min(d.nominal, Number(d.terbayar) + amt);
+        d.metode = document.getElementById("mp-method").value;
+        d.status = d.terbayar >= d.nominal ? "Lunas" : d.terbayar > 0 ? "Sebagian" : "Belum Lunas";
+        d.verifikasi = canApprove ? "Terverifikasi" : "Menunggu";
+        const f = document.getElementById("mp-file");
+        if (f.files && f.files[0]) d.buktiNama = f.files[0].name;
+        RTApp.saveDb(db);
+        RTApp.logActivity("PAY_DUES", `${d.kepalaKeluarga} membayar ${RTApp.rupiah(amt)}`);
+        document.getElementById("modal-pay").classList.add("hidden");
+        RTApp.toast("Pembayaran iuran dicatat.", "success");
+        renderAll();
+      });
+
+      document.getElementById("btn-add-tx").addEventListener("click", () => {
+        document.getElementById("mtx-tgl").value = new Date().toISOString().slice(0, 10);
+        document.getElementById("modal-tx").classList.remove("hidden");
+      });
+      document.getElementById("mtx-close").addEventListener("click", () => document.getElementById("modal-tx").classList.add("hidden"));
+      document.getElementById("form-tx").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = RTApp.loadDb();
+        const tipe = document.getElementById("mtx-tipe").value;
+        const f = document.getElementById("mtx-file");
+        db.cashTransactions.unshift({
+          id: "tx_" + Date.now(),
+          tanggal: document.getElementById("mtx-tgl").value,
+          tipe,
+          kategori: document.getElementById("mtx-kat").value,
+          nominal: Number(document.getElementById("mtx-nom").value) || 0,
+          keterangan: document.getElementById("mtx-ket").value.trim(),
+          approval: tipe === "Pemasukan" ? "Disetujui" : "Menunggu",
+          buktiNama: f.files && f.files[0] ? f.files[0].name : ""
+        });
+        RTApp.saveDb(db);
+        document.getElementById("modal-tx").classList.add("hidden");
+        e.target.reset();
+        RTApp.toast("Transaksi buku kas disimpan.", "success");
+        renderAll();
+      });
+
+      document.getElementById("btn-export-fin").addEventListener("click", () => {
+        const db = RTApp.loadDb();
+        const header = "tanggal,tipe,kategori,nominal,keterangan,persetujuan";
+        const rows = db.cashTransactions.map((t) =>
+          [t.tanggal, t.tipe, t.kategori, t.nominal, t.keterangan, t.approval]
+            .map((v) => `"${String(v || "").replace(/"/g, '""')}"`).join(",")
+        );
+        RTApp.downloadFile("laporan_keuangan_rt02.csv", [header, ...rows].join("\n"), "text/csv;charset=utf-8;");
+        RTApp.toast("Laporan CSV berhasil diunduh.", "success");
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

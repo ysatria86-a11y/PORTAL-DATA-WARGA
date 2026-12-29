@@ -1,0 +1,766 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHousehold(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.nomorKk is string && data.nomorKk.size() >= 1 && data.nomorKk.size() <= 30 &&
+             data.kepalaKeluarga is string && data.kepalaKeluarga.size() >= 1 && data.kepalaKeluarga.size() <= 120 &&
+             data.alamat is string && data.alamat.size() <= 250 &&
+             data.nomorRumah is string && data.nomorRumah.size() >= 1 && data.nomorRumah.size() <= 40 &&
+             data.statusRumah in ['Milik Sendiri', 'Kontrak', 'Kost'] &&
+             data.sampleData is bool;
+    }
+
+    function isValidResident(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.kkId is string && data.kkId.size() <= 128 &&
+             data.nomorKk is string && data.nomorKk.size() >= 1 && data.nomorKk.size() <= 30 &&
+             data.nomorRumah is string && data.nomorRumah.size() <= 40 &&
+             data.nik is string && data.nik.size() >= 1 && data.nik.size() <= 30 &&
+             data.namaLengkap is string && data.namaLengkap.size() >= 1 && data.namaLengkap.size() <= 120 &&
+             data.tempatLahir is string && data.tempatLahir.size() <= 80 &&
+             data.tanggalLahir is string && data.tanggalLahir.size() <= 30 &&
+             data.jenisKelamin in ['Laki-laki', 'Perempuan'] &&
+             data.agama is string && data.agama.size() >= 1 && data.agama.size() <= 40 &&
+             data.statusPerkawinan is string && data.statusPerkawinan.size() >= 1 && data.statusPerkawinan.size() <= 40 &&
+             data.pekerjaan is string && data.pekerjaan.size() <= 80 &&
+             data.statusDalamKeluarga is string && data.statusDalamKeluarga.size() >= 1 && data.statusDalamKeluarga.size() <= 50 &&
+             data.statusTinggal in ['Tetap', 'Sementara', 'Pindah'] &&
+             (!('lansia' in data) || data.lansia is bool) &&
+             (!('balitaPosyandu' in data) || data.balitaPosyandu is bool) &&
+             (!('disabilitas' in data) || data.disabilitas is bool) &&
+             (!('penerimaBansos' in data) || data.penerimaBansos is bool) &&
+             (!('jenisBansos' in data) || (data.jenisBansos is string && data.jenisBansos.size() <= 60)) &&
+             (!('catatanKhusus' in data) || (data.catatanKhusus is string && data.catatanKhusus.size() <= 200)) &&
+             data.sampleData is bool;
+    }
+
+    function isValidUserMeta(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.seededInitialSample is bool;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 120 &&
+             data.isi is string && data.isi.size() >= 1 && data.isi.size() <= 600 &&
+             data.kategori in ['Kerja Bakti', 'Rapat RT', 'Posyandu', 'Info Darurat', 'Pengumuman Umum'] &&
+             data.tanggalAgenda is string && data.tanggalAgenda.size() <= 40 &&
+             data.waktuAgenda is string && data.waktuAgenda.size() <= 30 &&
+             data.lokasi is string && data.lokasi.size() <= 120 &&
+             data.penanggungJawab is string && data.penanggungJawab.size() <= 80 &&
+             data.pinned is bool &&
+             data.sampleData is bool;
+    }
+
+    function isValidCoverLetter(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.residentId is string && data.residentId.size() <= 128 &&
+             data.nomorSurat is string && data.nomorSurat.size() >= 1 && data.nomorSurat.size() <= 60 &&
+             data.jenisSurat in [
+               'Surat Pengantar KTP',
+               'Surat Pengantar KK',
+               'Surat Keterangan Domisili',
+               'Surat Keterangan Tidak Mampu',
+               'Surat Keterangan Usaha',
+               'Surat Pengantar SKCK',
+               'Surat Keterangan Kelahiran',
+               'Surat Keterangan Kematian',
+               'Surat Keterangan Pindah',
+               'Surat Keterangan Belum Menikah',
+               'Surat Pengantar Umum',
+               'Pengantar KTP',
+               'Pengantar KK',
+               'Pengantar SKCK',
+               'Surat Domisili'
+             ] &&
+             data.nik is string && data.nik.size() >= 1 && data.nik.size() <= 20 &&
+             data.nomorKk is string && data.nomorKk.size() <= 20 &&
+             data.namaWarga is string && data.namaWarga.size() >= 1 && data.namaWarga.size() <= 120 &&
+             data.tempatTanggalLahir is string && data.tempatTanggalLahir.size() <= 120 &&
+             data.jenisKelamin is string && data.jenisKelamin.size() >= 1 && data.jenisKelamin.size() <= 30 &&
+             data.agama is string && data.agama.size() <= 40 &&
+             data.statusPerkawinan is string && data.statusPerkawinan.size() <= 40 &&
+             data.pekerjaan is string && data.pekerjaan.size() <= 80 &&
+             data.alamat is string && data.alamat.size() >= 1 && data.alamat.size() <= 240 &&
+             data.keperluan is string && data.keperluan.size() >= 1 && data.keperluan.size() <= 400 &&
+             data.get('isiSurat', '') is string && data.get('isiSurat', '').size() <= 1600 &&
+             data.get('wilayahHeader', '') is string && data.get('wilayahHeader', '').size() <= 300 &&
+             data.tanggalSurat is string && data.tanggalSurat.size() >= 1 && data.tanggalSurat.size() <= 40 &&
+             data.get('modePengajuan', 'Pengurus RT') in ['Pengurus RT', 'Pengajuan Online Warga'] &&
+             data.get('statusPersetujuan', 'Disetujui Ketua RT') in ['Menunggu Persetujuan', 'Disetujui Ketua RT', 'Ditolak'] &&
+             data.get('disetujuiOleh', '') is string && data.get('disetujuiOleh', '').size() <= 80 &&
+             data.get('catatanKetuaRt', '') is string && data.get('catatanKetuaRt', '').size() <= 300 &&
+             data.get('kewenanganPenandatangan', 'Ketua RT') in ['Ketua RT', 'Sekretaris RT (a.n. Ketua RT)', 'Wakil Ketua RT (Plh.)'] &&
+             data.penandatanganNama is string && data.penandatanganNama.size() >= 1 && data.penandatanganNama.size() <= 80 &&
+             data.penandatanganJabatan is string && data.penandatanganJabatan.size() >= 1 && data.penandatanganJabatan.size() <= 100 &&
+             data.get('lampiranNama', '') is string && data.get('lampiranNama', '').size() <= 120 &&
+             data.get('lampiranBase64', '') is string && data.get('lampiranBase64', '').size() <= 200000 &&
+             data.signedDigital is bool &&
+             data.signatureCode is string && data.signatureCode.size() <= 80 &&
+             data.qrPayload is string && data.qrPayload.size() <= 500 &&
+             data.signedAtMillis is int && data.signedAtMillis >= 0 &&
+             data.sampleData is bool;
+    }
+
+    function isValidDuesRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.householdId is string && data.householdId.size() <= 128 &&
+             data.nomorKk is string && data.nomorKk.size() >= 1 && data.nomorKk.size() <= 30 &&
+             data.kepalaKeluarga is string && data.kepalaKeluarga.size() >= 1 && data.kepalaKeluarga.size() <= 120 &&
+             data.nomorRumah is string && data.nomorRumah.size() <= 40 &&
+             data.bulanTahun is string && data.bulanTahun.matches('^\\d{4}-(0[1-9]|1[0-2])$') &&
+             data.jenisIuran in [
+               'Iuran Keamanan',
+               'Iuran Kebersihan',
+               'Iuran Sosial',
+               'Iuran Bulanan',
+               'Iuran Khusus Kegiatan'
+             ] &&
+             data.nominal is int && data.nominal >= 0 && data.nominal <= 100000000 &&
+             data.nominalDibayar is int && data.nominalDibayar >= 0 && data.nominalDibayar <= 100000000 &&
+             data.statusBayar in ['Belum Lunas', 'Sebagian', 'Lunas'] &&
+             data.tanggalBayar is string && data.tanggalBayar.size() <= 30 &&
+             data.metodeBayar is string && data.metodeBayar.size() <= 40 &&
+             data.verifikasiBendahara in [
+               'Belum Diverifikasi',
+               'Menunggu Verifikasi',
+               'Terverifikasi Bendahara',
+               'Ditolak'
+             ] &&
+             data.verifiedBy is string && data.verifiedBy.size() <= 80 &&
+             data.buktiTransferNama is string && data.buktiTransferNama.size() <= 120 &&
+             data.buktiTransferBase64 is string && data.buktiTransferBase64.size() <= 200000 &&
+             data.catatan is string && data.catatan.size() <= 200 &&
+             data.sampleData is bool;
+    }
+
+    function isValidCashTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.tipe in ['Pemasukan', 'Pengeluaran'] &&
+             data.kategori in [
+               'Iuran Bulanan Warga',
+               'Sumbangan Warga',
+               'Dana Kegiatan',
+               'Bantuan atau Donasi',
+               'Pemasukan Lainnya',
+               'Kebersihan',
+               'Keamanan',
+               'Perawatan Fasilitas',
+               'Kegiatan Sosial',
+               'Operasional RT',
+               'Pengeluaran Lainnya'
+             ] &&
+             data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 120 &&
+             data.deskripsi is string && data.deskripsi.size() <= 400 &&
+             data.nominal is int && data.nominal >= 1 && data.nominal <= 500000000 &&
+             data.tanggalTransaksi is string && data.tanggalTransaksi.size() >= 1 && data.tanggalTransaksi.size() <= 30 &&
+             data.bulanTahun is string && data.bulanTahun.matches('^\\d{4}-(0[1-9]|1[0-2])$') &&
+             data.picNama is string && data.picNama.size() <= 80 &&
+             data.terkaitKkId is string && data.terkaitKkId.size() <= 128 &&
+             data.terkaitDuesId is string && data.terkaitDuesId.size() <= 128 &&
+             data.statusPersetujuan in ['Menunggu Persetujuan', 'Disetujui Ketua RT', 'Ditolak'] &&
+             data.disetujuiOleh is string && data.disetujuiOleh.size() <= 80 &&
+             data.buktiFotoNama is string && data.buktiFotoNama.size() <= 120 &&
+             data.buktiFotoBase64 is string && data.buktiFotoBase64.size() <= 200000 &&
+             data.sampleData is bool;
+    }
+
+    function isValidDuesConfig(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.tarifBulanan is int && data.tarifBulanan >= 0 && data.tarifBulanan <= 50000000 &&
+             data.tarifKeamanan is int && data.tarifKeamanan >= 0 && data.tarifKeamanan <= 50000000 &&
+             data.tarifKebersihan is int && data.tarifKebersihan >= 0 && data.tarifKebersihan <= 50000000 &&
+             data.tarifSosial is int && data.tarifSosial >= 0 && data.tarifSosial <= 50000000 &&
+             data.tarifKegiatan is int && data.tarifKegiatan >= 0 && data.tarifKegiatan <= 50000000 &&
+             data.jatuhTempoHari is int && data.jatuhTempoHari >= 1 && data.jatuhTempoHari <= 28 &&
+             data.namaBankRekening is string && data.namaBankRekening.size() <= 120 &&
+             data.qrisPayloadOrLink is string && data.qrisPayloadOrLink.size() <= 500 &&
+             data.namaBendahara is string && data.namaBendahara.size() <= 80 &&
+             data.namaKetuaRt is string && data.namaKetuaRt.size() <= 80;
+    }
+
+    function isValidLetterTemplateConfig(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.rtLabel is string && data.rtLabel.size() >= 1 && data.rtLabel.size() <= 30 &&
+             data.rwLabel is string && data.rwLabel.size() >= 1 && data.rwLabel.size() <= 30 &&
+             data.kelurahan is string && data.kelurahan.size() >= 1 && data.kelurahan.size() <= 80 &&
+             data.kecamatan is string && data.kecamatan.size() >= 1 && data.kecamatan.size() <= 80 &&
+             data.kota is string && data.kota.size() >= 1 && data.kota.size() <= 80 &&
+             data.provinsi is string && data.provinsi.size() <= 80 &&
+             data.kodeSuratWilayah is string && data.kodeSuratWilayah.size() >= 1 && data.kodeSuratWilayah.size() <= 30 &&
+             data.namaKetuaRt is string && data.namaKetuaRt.size() >= 1 && data.namaKetuaRt.size() <= 80 &&
+             data.namaSekretarisRt is string && data.namaSekretarisRt.size() <= 80 &&
+             data.namaWakilKetuaRt is string && data.namaWakilKetuaRt.size() <= 80 &&
+             data.catatanKewenangan is string && data.catatanKewenangan.size() <= 500 &&
+             data.customTemplates is map && data.customTemplates.size() <= 20;
+    }
+
+    function isValidRbacUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 1 && data.email.size() <= 120 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.role in ['Admin', 'Editor / Staff', 'Viewer / User Biasa'] &&
+             data.passwordHash is string && data.passwordHash.size() <= 256 &&
+             data.isActive is bool &&
+             data.isPrimaryOwner is bool &&
+             data.failedLoginAttempts is int && data.failedLoginAttempts >= 0 && data.failedLoginAttempts <= 100 &&
+             data.lockedUntilMillis is int && data.lockedUntilMillis >= 0 &&
+             data.resetTokenHash is string && data.resetTokenHash.size() <= 128 &&
+             data.resetTokenExpiresAtMillis is int && data.resetTokenExpiresAtMillis >= 0 &&
+             data.activeSessionJti is string && data.activeSessionJti.size() <= 128 &&
+             data.lastLoginAtMillis is int && data.lastLoginAtMillis >= 0;
+    }
+
+    function isValidActivityLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.actorEmail is string && data.actorEmail.size() <= 120 &&
+             data.actorName is string && data.actorName.size() <= 120 &&
+             data.actorRole is string && data.actorRole.size() <= 40 &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+             data.target is string && data.target.size() <= 240 &&
+             data.status is string && data.status.size() >= 1 && data.status.size() <= 30 &&
+             data.timestampMillis is int && data.timestampMillis >= 0;
+    }
+
+    function isValidComplaint(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 120 &&
+             data.reporterEmail is string && data.reporterEmail.size() <= 120 &&
+             data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 60 &&
+             data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 120 &&
+             data.deskripsi is string && data.deskripsi.size() >= 1 && data.deskripsi.size() <= 600 &&
+             data.lokasi is string && data.lokasi.size() <= 120 &&
+             data.status in ['Menunggu Tindak Lanjut', 'Sedang Diproses', 'Selesai'] &&
+             data.tanggapanPengurus is string && data.tanggapanPengurus.size() <= 400 &&
+             data.tanggalLapor is string && data.tanggalLapor.size() <= 40;
+    }
+
+    function isValidAgendaRsvp(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.announcementId is string && data.announcementId.size() >= 1 && data.announcementId.size() <= 128 &&
+             data.participantEmail is string && data.participantEmail.size() >= 1 && data.participantEmail.size() <= 120 &&
+             data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 120 &&
+             data.status is string && data.status.size() >= 1 && data.status.size() <= 30;
+    }
+
+    match /users/{userId}/households/{householdId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(householdId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(householdId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'nomorKk', 'kepalaKeluarga', 'alamat',
+                         'nomorRumah', 'statusRumah', 'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'nomorKk', 'kepalaKeluarga', 'alamat',
+                         'nomorRumah', 'statusRumah', 'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidHousehold(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(householdId) &&
+                       isValidHousehold(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'nomorKk', 'kepalaKeluarga', 'alamat',
+                         'nomorRumah', 'statusRumah', 'sampleData', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/residents/{residentId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(residentId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(residentId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'kkId', 'nomorKk', 'nomorRumah', 'nik', 'namaLengkap',
+                         'tempatLahir', 'tanggalLahir', 'jenisKelamin', 'agama',
+                         'statusPerkawinan', 'pekerjaan', 'statusDalamKeluarga',
+                         'statusTinggal', 'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'kkId', 'nomorKk', 'nomorRumah', 'nik', 'namaLengkap',
+                         'tempatLahir', 'tanggalLahir', 'jenisKelamin', 'agama',
+                         'statusPerkawinan', 'pekerjaan', 'statusDalamKeluarga',
+                         'statusTinggal', 'lansia', 'balitaPosyandu', 'disabilitas',
+                         'penerimaBansos', 'jenisBansos', 'catatanKhusus',
+                         'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidResident(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(residentId) &&
+                       isValidResident(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'kkId', 'nomorKk', 'nomorRumah', 'nik', 'namaLengkap',
+                         'tempatLahir', 'tanggalLahir', 'jenisKelamin', 'agama',
+                         'statusPerkawinan', 'pekerjaan', 'statusDalamKeluarga',
+                         'statusTinggal', 'lansia', 'balitaPosyandu', 'disabilitas',
+                         'penerimaBansos', 'jenisBansos', 'catatanKhusus',
+                         'sampleData', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/announcements/{announcementId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(announcementId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(announcementId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'judul', 'isi', 'kategori', 'tanggalAgenda',
+                         'waktuAgenda', 'lokasi', 'penanggungJawab', 'pinned',
+                         'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'judul', 'isi', 'kategori', 'tanggalAgenda',
+                         'waktuAgenda', 'lokasi', 'penanggungJawab', 'pinned',
+                         'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidAnnouncement(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(announcementId) &&
+                       isValidAnnouncement(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'judul', 'isi', 'kategori', 'tanggalAgenda',
+                         'waktuAgenda', 'lokasi', 'penanggungJawab', 'pinned',
+                         'sampleData', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/letters/{letterId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(letterId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(letterId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'residentId', 'nomorSurat', 'jenisSurat',
+                         'nik', 'nomorKk', 'namaWarga', 'tempatTanggalLahir',
+                         'jenisKelamin', 'agama', 'statusPerkawinan', 'pekerjaan',
+                         'alamat', 'keperluan', 'isiSurat', 'wilayahHeader', 'tanggalSurat',
+                         'modePengajuan', 'statusPersetujuan', 'disetujuiOleh', 'catatanKetuaRt',
+                         'kewenanganPenandatangan', 'penandatanganNama', 'penandatanganJabatan',
+                         'lampiranNama', 'lampiranBase64',
+                         'signedDigital', 'signatureCode', 'qrPayload',
+                         'signedAtMillis', 'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'residentId', 'nomorSurat', 'jenisSurat',
+                         'nik', 'nomorKk', 'namaWarga', 'tempatTanggalLahir',
+                         'jenisKelamin', 'agama', 'statusPerkawinan', 'pekerjaan',
+                         'alamat', 'keperluan', 'isiSurat', 'wilayahHeader', 'tanggalSurat',
+                         'modePengajuan', 'statusPersetujuan', 'disetujuiOleh', 'catatanKetuaRt',
+                         'kewenanganPenandatangan', 'penandatanganNama', 'penandatanganJabatan',
+                         'lampiranNama', 'lampiranBase64',
+                         'signedDigital', 'signatureCode', 'qrPayload',
+                         'signedAtMillis', 'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidCoverLetter(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(letterId) &&
+                       isValidCoverLetter(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'residentId', 'nomorSurat', 'jenisSurat',
+                         'nik', 'nomorKk', 'namaWarga', 'tempatTanggalLahir',
+                         'jenisKelamin', 'agama', 'statusPerkawinan', 'pekerjaan',
+                         'alamat', 'keperluan', 'isiSurat', 'wilayahHeader', 'tanggalSurat',
+                         'modePengajuan', 'statusPersetujuan', 'disetujuiOleh', 'catatanKetuaRt',
+                         'kewenanganPenandatangan', 'penandatanganNama', 'penandatanganJabatan',
+                         'lampiranNama', 'lampiranBase64',
+                         'signedDigital', 'signatureCode', 'qrPayload',
+                         'signedAtMillis', 'sampleData', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/dues/{duesId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(duesId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(duesId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'householdId', 'nomorKk', 'kepalaKeluarga',
+                         'nomorRumah', 'bulanTahun', 'jenisIuran', 'nominal',
+                         'nominalDibayar', 'statusBayar', 'tanggalBayar', 'metodeBayar',
+                         'verifikasiBendahara', 'verifiedBy', 'buktiTransferNama',
+                         'buktiTransferBase64', 'catatan', 'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'householdId', 'nomorKk', 'kepalaKeluarga',
+                         'nomorRumah', 'bulanTahun', 'jenisIuran', 'nominal',
+                         'nominalDibayar', 'statusBayar', 'tanggalBayar', 'metodeBayar',
+                         'verifikasiBendahara', 'verifiedBy', 'buktiTransferNama',
+                         'buktiTransferBase64', 'catatan', 'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidDuesRecord(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(duesId) &&
+                       isValidDuesRecord(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'householdId', 'nomorKk', 'kepalaKeluarga',
+                         'nomorRumah', 'bulanTahun', 'jenisIuran', 'nominal',
+                         'nominalDibayar', 'statusBayar', 'tanggalBayar', 'metodeBayar',
+                         'verifikasiBendahara', 'verifiedBy', 'buktiTransferNama',
+                         'buktiTransferBase64', 'catatan', 'sampleData', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/cashTransactions/{txId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(txId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(txId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'tipe', 'kategori', 'judul', 'deskripsi',
+                         'nominal', 'tanggalTransaksi', 'bulanTahun', 'picNama',
+                         'terkaitKkId', 'terkaitDuesId', 'statusPersetujuan',
+                         'disetujuiOleh', 'buktiFotoNama', 'buktiFotoBase64',
+                         'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'tipe', 'kategori', 'judul', 'deskripsi',
+                         'nominal', 'tanggalTransaksi', 'bulanTahun', 'picNama',
+                         'terkaitKkId', 'terkaitDuesId', 'statusPersetujuan',
+                         'disetujuiOleh', 'buktiFotoNama', 'buktiFotoBase64',
+                         'sampleData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidCashTransaction(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(txId) &&
+                       isValidCashTransaction(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'tipe', 'kategori', 'judul', 'deskripsi',
+                         'nominal', 'tanggalTransaksi', 'bulanTahun', 'picNama',
+                         'terkaitKkId', 'terkaitDuesId', 'statusPersetujuan',
+                         'disetujuiOleh', 'buktiFotoNama', 'buktiFotoBase64',
+                         'sampleData', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/duesSettings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(settingId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'tarifBulanan', 'tarifKeamanan', 'tarifKebersihan',
+                         'tarifSosial', 'tarifKegiatan', 'jatuhTempoHari',
+                         'namaBankRekening', 'qrisPayloadOrLink', 'namaBendahara',
+                         'namaKetuaRt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'tarifBulanan', 'tarifKeamanan', 'tarifKebersihan',
+                         'tarifSosial', 'tarifKegiatan', 'jatuhTempoHari',
+                         'namaBankRekening', 'qrisPayloadOrLink', 'namaBendahara',
+                         'namaKetuaRt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidDuesConfig(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       isValidDuesConfig(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'tarifBulanan', 'tarifKeamanan', 'tarifKebersihan',
+                         'tarifSosial', 'tarifKegiatan', 'jatuhTempoHari',
+                         'namaBankRekening', 'qrisPayloadOrLink', 'namaBendahara',
+                         'namaKetuaRt', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/letterSettings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(settingId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'rtLabel', 'rwLabel', 'kelurahan', 'kecamatan',
+                         'kota', 'provinsi', 'kodeSuratWilayah', 'namaKetuaRt',
+                         'namaSekretarisRt', 'namaWakilKetuaRt', 'catatanKewenangan',
+                         'customTemplates', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'rtLabel', 'rwLabel', 'kelurahan', 'kecamatan',
+                         'kota', 'provinsi', 'kodeSuratWilayah', 'namaKetuaRt',
+                         'namaSekretarisRt', 'namaWakilKetuaRt', 'catatanKewenangan',
+                         'customTemplates', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidLetterTemplateConfig(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       isValidLetterTemplateConfig(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'rtLabel', 'rwLabel', 'kelurahan', 'kecamatan',
+                         'kota', 'provinsi', 'kodeSuratWilayah', 'namaKetuaRt',
+                         'namaSekretarisRt', 'namaWakilKetuaRt', 'catatanKewenangan',
+                         'customTemplates', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/meta/{metaId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(metaId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(metaId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'seededInitialSample', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'seededInitialSample', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserMeta(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(metaId) &&
+                       isValidUserMeta(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'seededInitialSample', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/rbacUsers/{accountId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(accountId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(accountId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'fullName', 'role', 'passwordHash',
+                         'isActive', 'isPrimaryOwner', 'failedLoginAttempts',
+                         'lockedUntilMillis', 'resetTokenHash', 'resetTokenExpiresAtMillis',
+                         'activeSessionJti', 'lastLoginAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'fullName', 'role', 'passwordHash',
+                         'isActive', 'isPrimaryOwner', 'failedLoginAttempts',
+                         'lockedUntilMillis', 'resetTokenHash', 'resetTokenExpiresAtMillis',
+                         'activeSessionJti', 'lastLoginAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidRbacUser(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(accountId) &&
+                       isValidRbacUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'email', 'fullName', 'role', 'passwordHash',
+                         'isActive', 'isPrimaryOwner', 'failedLoginAttempts',
+                         'lockedUntilMillis', 'resetTokenHash', 'resetTokenExpiresAtMillis',
+                         'activeSessionJti', 'lastLoginAtMillis', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/activityLogs/{logId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(logId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(logId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'actorEmail', 'actorName', 'actorRole',
+                         'action', 'target', 'status', 'timestampMillis', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'actorEmail', 'actorName', 'actorRole',
+                         'action', 'target', 'status', 'timestampMillis', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidActivityLog(incoming());
+    }
+
+    match /users/{userId}/complaints/{complaintId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(complaintId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(complaintId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'reporterName', 'reporterEmail', 'kategori',
+                         'judul', 'deskripsi', 'lokasi', 'status',
+                         'tanggapanPengurus', 'tanggalLapor', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'reporterName', 'reporterEmail', 'kategori',
+                         'judul', 'deskripsi', 'lokasi', 'status',
+                         'tanggapanPengurus', 'tanggalLapor', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidComplaint(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(complaintId) &&
+                       isValidComplaint(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'reporterName', 'reporterEmail', 'kategori',
+                         'judul', 'deskripsi', 'lokasi', 'status',
+                         'tanggapanPengurus', 'tanggalLapor', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/agendaRsvps/{rsvpId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(rsvpId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(rsvpId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'announcementId', 'participantEmail',
+                         'participantName', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'announcementId', 'participantEmail',
+                         'participantName', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidAgendaRsvp(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(rsvpId) &&
+                       isValidAgendaRsvp(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'announcementId', 'participantEmail',
+                         'participantName', 'status', 'updatedAt'
+                       ]);
+    }
+  }
+}

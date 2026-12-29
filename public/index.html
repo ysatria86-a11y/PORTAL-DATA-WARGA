@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk — Data Warga RT 02 RW 08 Pasir Kuda</title>
+  <link rel="icon" href="assets/logo_sektor2_rt.png" type="image/png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-container">
+      <div class="hero-banner">
+        <img class="hero-bg" src="assets/img_pasir_kuda_banner.jpg" alt="Lingkungan RT 02 RW 08 Pasir Kuda">
+        <div class="hero-logo-badge">
+          <img src="assets/logo_sektor2_rt.png" alt="Logo Sektor 2 RT 2026/2031 BPM">
+        </div>
+        <div class="hero-content">
+          <span class="badge badge-primary">SISTEM ADMINISTRASI WARGA</span>
+          <h1>RT 02 RW 08 Pasir Kuda</h1>
+          <p>Kecamatan Bogor Barat • Kota Bogor</p>
+        </div>
+      </div>
+
+      <div class="card card-elevated">
+        <div class="tabs" style="margin-bottom:16px;">
+          <button class="tab-btn active" data-tab="login">Login</button>
+          <button class="tab-btn" data-tab="register">Daftar Warga</button>
+          <button class="tab-btn" data-tab="forgot">Lupa Password</button>
+        </div>
+
+        <div id="auth-alert" class="alert alert-danger hidden" style="margin-bottom:12px;"></div>
+        <div id="auth-success" class="alert alert-success hidden" style="margin-bottom:12px;"></div>
+
+        <!-- TAB: LOGIN -->
+        <form id="panel-login" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="form-group">
+            <label for="login-email">Email Akun</label>
+            <input type="email" id="login-email" class="input" placeholder="admin@rt02.id" required>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" class="input" placeholder="Masukkan password Anda" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Masuk dengan Email &amp; Password</button>
+
+          <div style="display:flex;align-items:center;gap:10px;margin:4px 0;">
+            <div style="flex:1;height:1px;background:var(--outline-soft);"></div>
+            <span style="font-size:0.75rem;color:var(--muted);font-weight:700;">ATAU AKSES DEMO PER ROLE</span>
+            <div style="flex:1;height:1px;background:var(--outline-soft);"></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="demo-admin">🛡️ Admin</button>
+            <button type="button" class="btn btn-outline btn-sm" id="demo-editor">📝 Editor/Staff</button>
+            <button type="button" class="btn btn-outline btn-sm" id="demo-viewer">👤 Viewer/Warga</button>
+          </div>
+          <p style="margin:2px 0 0;font-size:0.76rem;color:var(--muted);text-align:center;">
+            Proteksi Brute-Force aktif: maksimal 5 kali gagal login akan mengunci akun selama 10 menit.
+          </p>
+        </form>
+
+        <!-- TAB: REGISTER -->
+        <form id="panel-register" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="alert alert-info">Pendaftaran mandiri otomatis diberikan role <strong>Viewer / Warga</strong> (baca pengumuman &amp; laporan keuangan, bayar iuran, ajukan surat &amp; pengaduan, ikut agenda RT).</div>
+          <div class="form-group">
+            <label for="reg-name">Nama Lengkap Warga</label>
+            <input type="text" id="reg-name" class="input" placeholder="Nama sesuai KTP" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Email Aktif</label>
+            <input type="email" id="reg-email" class="input" placeholder="nama@email.com" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password Baru</label>
+            <input type="password" id="reg-password" class="input" placeholder="Min. 8 karakter (A-Z, a-z, 0-9)" required>
+          </div>
+          <div class="checklist">
+            <span id="r-len">○ Minimal 8 karakter</span>
+            <span id="r-upper">○ Huruf besar (A-Z)</span>
+            <span id="r-lower">○ Huruf kecil (a-z)</span>
+            <span id="r-digit">○ Angka (0-9)</span>
+          </div>
+          <div class="form-group">
+            <label for="reg-confirm">Konfirmasi Password</label>
+            <input type="password" id="reg-confirm" class="input" placeholder="Ulangi password" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Daftar Akun Warga (Viewer)</button>
+        </form>
+
+        <!-- TAB: FORGOT PASSWORD -->
+        <div id="panel-forgot" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="alert alert-warning">Simulasi token reset email: token berlaku selama <strong>15 menit</strong> dan disimpan dalam bentuk hash SHA-256.</div>
+          <div class="form-group">
+            <label for="forgot-email">Email Terdaftar</label>
+            <input type="email" id="forgot-email" class="input" placeholder="warga@rt02.id">
+          </div>
+          <button type="button" class="btn btn-outline btn-block" id="btn-request-token">Kirim Token Reset (15 Menit)</button>
+          <div id="token-preview" class="alert alert-info hidden"></div>
+          <div style="height:1px;background:var(--outline-soft);"></div>
+          <div class="form-group">
+            <label for="reset-token">Token Reset</label>
+            <input type="text" id="reset-token" class="input mono" placeholder="XXXXX-XXXXX">
+          </div>
+          <div class="form-group">
+            <label for="reset-new-pw">Password Baru</label>
+            <input type="password" id="reset-new-pw" class="input" placeholder="Min. 8 karakter (A-Z, a-z, 0-9)">
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="btn-complete-reset">Simpan Password Baru</button>
+        </div>
+      </div>
+
+      <div class="card" style="background:rgba(19,39,77,0.45);border-color:rgba(59,130,246,0.35);">
+        <strong style="font-size:0.86rem;color:var(--on-primary-container);">🔒 Peringatan Privasi Data Pribadi</strong>
+        <p style="margin:4px 0 0;font-size:0.8rem;color:var(--muted);">
+          Data NIK dan Nomor Kartu Keluarga (KK) bersifat rahasia sesuai UU Perlindungan Data Pribadi. Edisi HTML ini berjalan lokal di browser menggunakan <code>localStorage</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const alertBox = document.getElementById("auth-alert");
+      const okBox = document.getElementById("auth-success");
+      const showError = (msg) => {
+        okBox.classList.add("hidden");
+        alertBox.textContent = msg;
+        alertBox.classList.remove("hidden");
+      };
+      const showSuccess = (msg) => {
+        alertBox.classList.add("hidden");
+        okBox.textContent = msg;
+        okBox.classList.remove("hidden");
+      };
+      const clearMsgs = () => {
+        alertBox.classList.add("hidden");
+        okBox.classList.add("hidden");
+      };
+
+      // Tab switcher
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          clearMsgs();
+          const t = btn.dataset.tab;
+          document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+          document.getElementById("panel-login").classList.toggle("hidden", t !== "login");
+          document.getElementById("panel-register").classList.toggle("hidden", t !== "register");
+          document.getElementById("panel-forgot").classList.toggle("hidden", t !== "forgot");
+        });
+      });
+
+      // Demo login buttons (no hardcoded passwords)
+      const enterDemo = (email) => {
+        const db = RTApp.loadDb();
+        const acc = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+        if (!acc || !acc.isActive) {
+          showError("Akun demo tidak aktif.");
+          return;
+        }
+        RTApp.setSession({ id: acc.id, email: acc.email, fullName: acc.fullName, role: acc.role, loginAt: Date.now() });
+        RTApp.logActivity("LOGIN_DEMO", "Masuk mode demo role " + acc.role);
+        window.location.href = "dashboard.html";
+      };
+      document.getElementById("demo-admin").addEventListener("click", () => enterDemo("admin@rt02.id"));
+      document.getElementById("demo-editor").addEventListener("click", () => enterDemo("staff@rt02.id"));
+      document.getElementById("demo-viewer").addEventListener("click", () => enterDemo("warga@rt02.id"));
+
+      // Login email/password with brute-force lockout (5 attempts -> 10 min)
+      document.getElementById("panel-login").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearMsgs();
+        const email = document.getElementById("login-email").value.trim().toLowerCase();
+        const pw = document.getElementById("login-password").value;
+        const db = RTApp.loadDb();
+        const user = db.users.find((u) => u.email.toLowerCase() === email);
+        if (!user) {
+          showError("Email atau password salah.");
+          return;
+        }
+        if (!user.isActive) {
+          showError("Akun dinonaktifkan oleh Admin.");
+          return;
+        }
+        const now = Date.now();
+        if (user.lockedUntil && user.lockedUntil > now) {
+          const sec = Math.ceil((user.lockedUntil - now) / 1000);
+          showError(`Akun dikunci sementara (brute-force). Coba lagi dalam ${Math.floor(sec / 60)}m ${sec % 60}d.`);
+          return;
+        }
+        if (!user.passwordHash) {
+          showError("Akun contoh belum memiliki password lokal. Gunakan tombol Demo Role di bawah, lalu atur password di menu Ubah Password.");
+          return;
+        }
+        const ok = await RTApp.verifyPassword(pw, user.passwordHash);
+        if (!ok) {
+          user.failedAttempts = (user.failedAttempts || 0) + 1;
+          if (user.failedAttempts >= RTApp.MAX_FAILED_ATTEMPTS) {
+            user.lockedUntil = now + RTApp.LOCKOUT_MS;
+            RTApp.saveDb(db);
+            RTApp.logActivity("ACCOUNT_LOCKED", `Akun ${email} dikunci 10 menit setelah 5x gagal login.`);
+            showError("Batas 5 kali gagal login tercapai. Akun dikunci selama 10 menit.");
+          } else {
+            RTApp.saveDb(db);
+            showError(`Email atau password salah. Sisa percobaan: ${RTApp.MAX_FAILED_ATTEMPTS - user.failedAttempts}.`);
+          }
+          return;
+        }
+        user.failedAttempts = 0;
+        user.lockedUntil = 0;
+        RTApp.saveDb(db);
+        RTApp.setSession({ id: user.id, email: user.email, fullName: user.fullName, role: user.role, loginAt: now });
+        RTApp.logActivity("LOGIN_SUCCESS", `Login berhasil sebagai ${user.role}.`);
+        window.location.href = "dashboard.html";
+      });
+
+      // Register live checklist
+      const regPw = document.getElementById("reg-password");
+      regPw.addEventListener("input", () => {
+        const v = RTApp.validatePassword(regPw.value);
+        const setMark = (id, ok, label) => {
+          const el = document.getElementById(id);
+          el.textContent = (ok ? "✓ " : "○ ") + label;
+          el.className = ok ? "ok" : "";
+        };
+        setMark("r-len", v.hasMinLength, "Minimal 8 karakter");
+        setMark("r-upper", v.hasUpper, "Huruf besar (A-Z)");
+        setMark("r-lower", v.hasLower, "Huruf kecil (a-z)");
+        setMark("r-digit", v.hasDigit, "Angka (0-9)");
+      });
+
+      document.getElementById("panel-register").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearMsgs();
+        const fullName = document.getElementById("reg-name").value.trim();
+        const email = document.getElementById("reg-email").value.trim().toLowerCase();
+        const pw = regPw.value;
+        const conf = document.getElementById("reg-confirm").value;
+        if (!RTApp.validatePassword(pw).isValid) {
+          showError("Password minimal 8 karakter dengan huruf besar, huruf kecil, dan angka.");
+          return;
+        }
+        if (pw !== conf) {
+          showError("Konfirmasi password tidak cocok.");
+          return;
+        }
+        const db = RTApp.loadDb();
+        if (db.users.some((u) => u.email.toLowerCase() === email)) {
+          showError("Email sudah terdaftar.");
+          return;
+        }
+        const passwordHash = await RTApp.hashPassword(pw);
+        db.users.push({
+          id: "u_" + Date.now(),
+          fullName,
+          email,
+          role: "VIEWER",
+          passwordHash,
+          isActive: true,
+          isPrimary: false,
+          failedAttempts: 0,
+          lockedUntil: 0,
+          resetTokenHash: "",
+          resetExpiresAt: 0
+        });
+        RTApp.saveDb(db);
+        RTApp.logActivity("USER_REGISTER", `Pendaftaran warga baru ${email} (role VIEWER).`);
+        showSuccess("Registrasi berhasil dengan role Viewer / Warga! Silakan login menggunakan email & password.");
+        document.getElementById("panel-register").reset();
+        document.querySelector('[data-tab="login"]').click();
+        document.getElementById("login-email").value = email;
+      });
+
+      // Forgot / Reset Password (15 minutes)
+      document.getElementById("btn-request-token").addEventListener("click", async () => {
+        clearMsgs();
+        const email = document.getElementById("forgot-email").value.trim().toLowerCase();
+        const db = RTApp.loadDb();
+        const user = db.users.find((u) => u.email.toLowerCase() === email);
+        if (!user) {
+          showError("Email tidak ditemukan di database lokal.");
+          return;
+        }
+        const plainToken = RTApp.generateResetToken();
+        user.resetTokenHash = await RTApp.sha256Hex(plainToken.toUpperCase());
+        user.resetExpiresAt = Date.now() + RTApp.RESET_TTL_MS;
+        RTApp.saveDb(db);
+        const preview = document.getElementById("token-preview");
+        preview.textContent = `Token simulasi email (berlaku 15 menit): ${plainToken}`;
+        preview.classList.remove("hidden");
+        document.getElementById("reset-token").value = plainToken;
+        showSuccess("Token reset berhasil diterbitkan dan disimpan dalam hash SHA-256.");
+      });
+
+      document.getElementById("btn-complete-reset").addEventListener("click", async () => {
+        clearMsgs();
+        const email = document.getElementById("forgot-email").value.trim().toLowerCase();
+        const token = document.getElementById("reset-token").value.trim().toUpperCase();
+        const newPw = document.getElementById("reset-new-pw").value;
+        const db = RTApp.loadDb();
+        const user = db.users.find((u) => u.email.toLowerCase() === email);
+        if (!user || !user.resetTokenHash) {
+          showError("Tidak ada permintaan reset aktif untuk email ini.");
+          return;
+        }
+        if (Date.now() > user.resetExpiresAt) {
+          showError("Token reset sudah kedaluwarsa (lebih dari 15 menit).");
+          return;
+        }
+        const candHash = await RTApp.sha256Hex(token);
+        if (candHash !== user.resetTokenHash) {
+          showError("Token reset tidak cocok.");
+          return;
+        }
+        if (!RTApp.validatePassword(newPw).isValid) {
+          showError("Password baru minimal 8 karakter dengan huruf besar, huruf kecil, dan angka.");
+          return;
+        }
+        user.passwordHash = await RTApp.hashPassword(newPw);
+        user.resetTokenHash = "";
+        user.resetExpiresAt = 0;
+        user.failedAttempts = 0;
+        user.lockedUntil = 0;
+        RTApp.saveDb(db);
+        RTApp.logActivity("RESET_PASSWORD", `Password direset via token 15 menit untuk ${email}.`);
+        showSuccess("Password berhasil direset! Silakan login.");
+      });
+    })();
+  </script>
+</body>
+</html>

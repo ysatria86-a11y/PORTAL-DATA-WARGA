@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen User &amp; RBAC — RT 02 RW 08</title>
+  <link rel="icon" href="assets/logo_sektor2_rt.png" type="image/png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content" id="rbac-root">
+        <div class="tabs">
+          <button class="tab-btn active" data-sub="users">Kelola User</button>
+          <button class="tab-btn" data-sub="matrix">Matriks Hak Akses</button>
+          <button class="tab-btn" data-sub="logs">Log Aktivitas</button>
+        </div>
+
+        <section class="card" id="sec-users">
+          <div class="card-header">
+            <div>
+              <h3>Manajemen Akun Pengguna (Khusus Admin)</h3>
+              <p>Buat akun baru, ubah role Admin/Editor/Viewer, aktif/nonaktifkan, atau buka kunci brute-force</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-add-user">+ Tambah User</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status Keamanan</th>
+                  <th style="text-align:right;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-users"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card hidden" id="sec-matrix">
+          <div class="card-header">
+            <div>
+              <h3>Matriks Role &amp; Permission</h3>
+              <p>Ringkasan pembagian hak akses prinsip least-privilege</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Izin / Permission</th>
+                  <th style="text-align:center;">Admin</th>
+                  <th style="text-align:center;">Editor / Staff</th>
+                  <th style="text-align:center;">Viewer / Warga</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-matrix"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card hidden" id="sec-logs">
+          <div class="card-header">
+            <div>
+              <h3>Log Aktivitas Keamanan &amp; Audit</h3>
+              <p>Rekam jejak login, penguncian brute-force, perubahan role, dan mutasi data</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Aktor</th>
+                  <th>Role</th>
+                  <th>Aksi</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-logs"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Tambah User -->
+  <div id="modal-user" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-head">
+        <h3>Tambah Akun Pengguna</h3>
+        <button class="btn btn-outline btn-sm" id="mu-close">Tutup</button>
+      </div>
+      <form id="form-user" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input class="input" id="mu-name" required>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" class="input" id="mu-email" required>
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select class="select" id="mu-role">
+            <option value="VIEWER">Viewer / Warga</option>
+            <option value="EDITOR">Editor / Staff</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Password Awal (min 8, A-Z, a-z, 0-9)</label>
+          <input type="password" class="input" id="mu-pw" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan User</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const session = RTApp.renderAppShell("rbac", "Manajemen User & RBAC", "Kontrol Hak Akses & Audit Keamanan");
+      if (!session) return;
+
+      const esc = RTApp.esc;
+      if (!RTApp.hasPermission("MANAGE_USERS")) {
+        document.getElementById("rbac-root").innerHTML = `
+          <div class="card alert alert-warning">
+            <strong>Akses Dibatasi (Khusus Admin).</strong> Role <strong>${esc(RTApp.ROLE_LABELS[session.role])}</strong> tidak memiliki izin mengelola akun pengguna atau melihat log aktivitas.
+          </div>
+        `;
+        return;
+      }
+
+      document.querySelectorAll("[data-sub]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const s = btn.dataset.sub;
+          document.querySelectorAll("[data-sub]").forEach((b) => b.classList.toggle("active", b === btn));
+          document.getElementById("sec-users").classList.toggle("hidden", s !== "users");
+          document.getElementById("sec-matrix").classList.toggle("hidden", s !== "matrix");
+          document.getElementById("sec-logs").classList.toggle("hidden", s !== "logs");
+        });
+      });
+
+      function render() {
+        const db = RTApp.loadDb();
+        const now = Date.now();
+        document.getElementById("tbody-users").innerHTML = db.users.map((u) => {
+          const isLocked = u.lockedUntil && u.lockedUntil > now;
+          const isSelf = u.email.toLowerCase() === session.email.toLowerCase();
+          return `
+            <tr>
+              <td><strong>${esc(u.fullName)}</strong></td>
+              <td>${esc(u.email)}</td>
+              <td>
+                <select class="select" style="min-width:140px;min-height:36px;padding:4px 8px;" data-role="${esc(u.id)}" ${u.isPrimary ? "disabled" : ""}>
+                  <option value="ADMIN" ${u.role === "ADMIN" ? "selected" : ""}>Admin</option>
+                  <option value="EDITOR" ${u.role === "EDITOR" ? "selected" : ""}>Editor / Staff</option>
+                  <option value="VIEWER" ${u.role === "VIEWER" ? "selected" : ""}>Viewer / Warga</option>
+                </select>
+              </td>
+              <td>
+                ${isLocked ? `<span class="badge badge-danger">Terkunci (5x gagal)</span>` : u.isActive ? `<span class="badge badge-success">Aktif</span>` : `<span class="badge badge-warning">Nonaktif</span>`}
+              </td>
+              <td style="text-align:right;white-space:nowrap;">
+                ${isLocked ? `<button class="btn btn-outline btn-sm" data-unlock="${esc(u.id)}">Buka Kunci</button>` : ""}
+                ${!u.isPrimary ? `<button class="btn btn-outline btn-sm" data-toggle="${esc(u.id)}">${u.isActive ? "Nonaktifkan" : "Aktifkan"}</button>` : ""}
+                ${!u.isPrimary && !isSelf ? `<button class="btn btn-danger btn-sm" data-del="${esc(u.id)}">Hapus</button>` : ""}
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        document.querySelectorAll("[data-role]").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            const cur = RTApp.loadDb();
+            const u = cur.users.find((x) => x.id === sel.dataset.role);
+            if (!u) return;
+            u.role = sel.value;
+            RTApp.saveDb(cur);
+            RTApp.logActivity("CHANGE_ROLE", `${u.email} -> ${u.role}`);
+            RTApp.toast(`Role ${u.fullName} diubah menjadi ${u.role}.`, "success");
+          });
+        });
+        document.querySelectorAll("[data-unlock]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cur = RTApp.loadDb();
+            const u = cur.users.find((x) => x.id === btn.dataset.unlock);
+            if (!u) return;
+            u.failedAttempts = 0;
+            u.lockedUntil = 0;
+            RTApp.saveDb(cur);
+            RTApp.logActivity("UNLOCK_USER", `Membuka kunci akun ${u.email}`);
+            RTApp.toast("Kunci keamanan akun dibuka.", "success");
+            render();
+          });
+        });
+        document.querySelectorAll("[data-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cur = RTApp.loadDb();
+            const u = cur.users.find((x) => x.id === btn.dataset.toggle);
+            if (!u) return;
+            u.isActive = !u.isActive;
+            RTApp.saveDb(cur);
+            RTApp.logActivity("TOGGLE_ACTIVE", `${u.email} -> ${u.isActive ? "AKTIF" : "NONAKTIF"}`);
+            render();
+          });
+        });
+        document.querySelectorAll("[data-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!confirm("Hapus akun pengguna ini?")) return;
+            const cur = RTApp.loadDb();
+            const u = cur.users.find((x) => x.id === btn.dataset.del);
+            cur.users = cur.users.filter((x) => x.id !== btn.dataset.del);
+            RTApp.saveDb(cur);
+            RTApp.logActivity("DELETE_USER", `Menghapus akun ${u ? u.email : btn.dataset.del}`);
+            RTApp.toast("Akun pengguna dihapus.", "success");
+            render();
+          });
+        });
+
+        // Matrix
+        document.getElementById("tbody-matrix").innerHTML = Object.keys(RTApp.PERMISSION_LABELS).map((perm) => `
+          <tr>
+            <td><strong>${esc(RTApp.PERMISSION_LABELS[perm])}</strong><div class="mono" style="font-size:0.72rem;color:var(--muted);">${esc(perm)}</div></td>
+            <td style="text-align:center;">${RTApp.ROLE_PERMISSIONS.ADMIN.includes(perm) ? "✅" : "—"}</td>
+            <td style="text-align:center;">${RTApp.ROLE_PERMISSIONS.EDITOR.includes(perm) ? "✅" : "—"}</td>
+            <td style="text-align:center;">${RTApp.ROLE_PERMISSIONS.VIEWER.includes(perm) ? "✅" : "—"}</td>
+          </tr>
+        `).join("");
+
+        // Logs
+        document.getElementById("tbody-logs").innerHTML = db.activityLogs.map((l) => `
+          <tr>
+            <td class="mono" style="font-size:0.76rem;white-space:nowrap;">${esc(new Date(l.ts).toLocaleString("id-ID"))}</td>
+            <td>${esc(l.actor)}</td>
+            <td><span class="badge badge-primary">${esc(l.role)}</span></td>
+            <td class="mono" style="font-size:0.78rem;">${esc(l.action)}</td>
+            <td>${esc(l.detail)}</td>
+          </tr>
+        `).join("");
+      }
+
+      document.getElementById("btn-add-user").addEventListener("click", () => document.getElementById("modal-user").classList.remove("hidden"));
+      document.getElementById("mu-close").addEventListener("click", () => document.getElementById("modal-user").classList.add("hidden"));
+      document.getElementById("form-user").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fullName = document.getElementById("mu-name").value.trim();
+        const email = document.getElementById("mu-email").value.trim().toLowerCase();
+        const role = document.getElementById("mu-role").value;
+        const pw = document.getElementById("mu-pw").value;
+        if (!RTApp.validatePassword(pw).isValid) {
+          RTApp.toast("Password minimal 8 karakter dengan huruf besar, huruf kecil, dan angka.", "error");
+          return;
+        }
+        const db = RTApp.loadDb();
+        if (db.users.some((u) => u.email.toLowerCase() === email)) {
+          RTApp.toast("Email sudah terdaftar.", "error");
+          return;
+        }
+        db.users.push({
+          id: "u_" + Date.now(),
+          fullName,
+          email,
+          role,
+          passwordHash: await RTApp.hashPassword(pw),
+          isActive: true,
+          isPrimary: false,
+          failedAttempts: 0,
+          lockedUntil: 0,
+          resetTokenHash: "",
+          resetExpiresAt: 0
+        });
+        RTApp.saveDb(db);
+        RTApp.logActivity("ADMIN_CREATE_USER", `${email} (${role})`);
+        document.getElementById("modal-user").classList.add("hidden");
+        e.target.reset();
+        RTApp.toast("Akun pengguna baru berhasil dibuat.", "success");
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

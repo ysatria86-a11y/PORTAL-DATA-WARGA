@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrasi Surat — RT 02 RW 08</title>
+  <link rel="icon" href="assets/logo_sektor2_rt.png" type="image/png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <section class="card no-print">
+          <div class="card-header">
+            <div>
+              <h3>Administrasi &amp; Persuratan RT 02</h3>
+              <p>11 template surat pengantar otomatis dengan nomor surat, ACC Ketua RT &amp; QR Code verifikasi</p>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-outline btn-sm" id="btn-verify-qr">🔍 Verifikasi QR</button>
+              <button class="btn btn-primary btn-sm" id="btn-new-letter">+ Ajukan / Buat Surat</button>
+            </div>
+          </div>
+
+          <div class="alert alert-info" style="margin-bottom:12px;">
+            Catatan: Surat pengantar RT merupakan dokumen pengantar administrasi internal lingkungan yang disesuaikan dengan ketentuan setempat dan bukan dokumen yang diterbitkan langsung oleh instansi pemerintah pusat/daerah.
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nomor Surat</th>
+                  <th>Jenis Surat</th>
+                  <th>Pemohon</th>
+                  <th>Mode</th>
+                  <th>Persetujuan RT</th>
+                  <th>QR Digital</th>
+                  <th style="text-align:right;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-letters"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Print Preview Container -->
+        <section id="letter-preview-section" class="card hidden">
+          <div class="card-header no-print">
+            <div>
+              <h3>Pratinjau Dokumen Surat Resmi</h3>
+              <p>Siap dicetak atau disimpan sebagai PDF melalui browser</p>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Cetak / Simpan PDF</button>
+              <button class="btn btn-outline btn-sm" id="btn-close-preview">Tutup Pratinjau</button>
+            </div>
+          </div>
+          <div id="letter-paper" class="letter-paper"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Pengajuan Surat -->
+  <div id="modal-letter" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Pengajuan Surat Pengantar Baru</h3>
+        <button class="btn btn-outline btn-sm" id="ml-close">Tutup</button>
+      </div>
+      <form id="form-letter" class="form-grid">
+        <div class="form-group full">
+          <label>Template Jenis Surat (11 Template)</label>
+          <select class="select" id="ml-type"></select>
+        </div>
+        <div class="form-group full" id="wrap-pick-resident">
+          <label>Tarik Data dari Database Warga (Opsional)</label>
+          <select class="select" id="ml-resident">
+            <option value="">-- Isi Manual --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap Pemohon</label>
+          <input class="input" id="ml-nama" required>
+        </div>
+        <div class="form-group">
+          <label>NIK</label>
+          <input class="input mono" id="ml-nik" maxlength="16" required>
+        </div>
+        <div class="form-group">
+          <label>Nomor KK</label>
+          <input class="input mono" id="ml-kk" maxlength="16" required>
+        </div>
+        <div class="form-group">
+          <label>Tempat, Tanggal Lahir</label>
+          <input class="input" id="ml-ttl" placeholder="Bogor, 12-05-1990" required>
+        </div>
+        <div class="form-group full">
+          <label>Alamat</label>
+          <input class="input" id="ml-alamat" required>
+        </div>
+        <div class="form-group full">
+          <label>Keperluan Surat</label>
+          <textarea class="textarea" id="ml-keperluan" placeholder="Contoh: Pembuatan KTP baru / Perpanjangan SKCK" required></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Lampiran Persyaratan (Simulasi nama file)</label>
+          <input type="file" class="input" id="ml-file" accept=".jpg,.jpeg,.png,.pdf">
+        </div>
+        <div class="form-group full">
+          <button type="submit" class="btn btn-primary btn-block">Kirim Pengajuan Surat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const session = RTApp.renderAppShell("surat", "Administrasi Surat Menyurat", "11 Template Otomatis, ACC Ketua RT & Verifikasi QR");
+      if (!session) return;
+
+      const esc = RTApp.esc;
+      const canApprove = RTApp.hasPermission("APPROVE_WORKFLOW");
+      const canDelete = RTApp.hasPermission("DELETE_DATA");
+      const canViewResidents = RTApp.hasPermission("VIEW_CITIZEN_RECORDS");
+
+      // Populate templates
+      document.getElementById("ml-type").innerHTML = RTApp.LETTER_TEMPLATES.map((t) => `<option>${esc(t)}</option>`).join("");
+
+      const pickRes = document.getElementById("ml-resident");
+      if (!canViewResidents) {
+        document.getElementById("wrap-pick-resident").classList.add("hidden");
+      } else {
+        const dbInit = RTApp.loadDb();
+        pickRes.innerHTML += dbInit.residents.map((r) => `<option value="${esc(r.id)}">${esc(r.namaLengkap)} (${esc(r.nomorRumah)})</option>`).join("");
+        pickRes.addEventListener("change", () => {
+          const r = RTApp.loadDb().residents.find((x) => x.id === pickRes.value);
+          if (!r) return;
+          document.getElementById("ml-nama").value = r.namaLengkap;
+          document.getElementById("ml-nik").value = r.nik;
+          document.getElementById("ml-kk").value = r.nomorKk;
+          document.getElementById("ml-ttl").value = `${r.tempatLahir}, ${r.tanggalLahir}`;
+          document.getElementById("ml-alamat").value = `RT 02 RW 08 Pasir Kuda No. ${r.nomorRumah}, Bogor Barat`;
+        });
+      }
+
+      function nextLetterNumber(db) {
+        const seq = String(db.letters.length + 1).padStart(3, "0");
+        const romans = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+        const now = new Date();
+        return `${seq}/RT02-RW08/${romans[now.getMonth()]}/${now.getFullYear()}`;
+      }
+
+      function renderPreview(l) {
+        const db = RTApp.loadDb();
+        const m = db.meta;
+        const qrText = l.signedQr ? `VERIFIED|${l.signatureCode}|${l.nomorSurat}|${l.namaWarga}` : "";
+        document.getElementById("letter-paper").innerHTML = `
+          <div class="letter-kop">
+            <img src="assets/logo_sektor2_rt.png" alt="Logo RT">
+            <div class="letter-kop-text">
+              <p style="font-size:0.85rem;font-weight:700;">PENGURUS RUKUN TETANGGA ${esc(m.rt)} / RUKUN WARGA ${esc(m.rw)}</p>
+              <h4 style="font-size:1.15rem;">KELURAHAN ${esc(m.kelurahan.toUpperCase())}</h4>
+              <p style="font-size:0.82rem;">Kecamatan ${esc(m.kecamatan)} • ${esc(m.kota)}</p>
+            </div>
+          </div>
+          <div class="letter-title">
+            <h3>${esc(l.jenisSurat.toUpperCase())}</h3>
+            <div style="font-size:0.88rem;">Nomor: ${esc(l.nomorSurat)}</div>
+          </div>
+          <p>Yang bertanda tangan di bawah ini, Ketua RT ${esc(m.rt)} / RW ${esc(m.rw)} Kelurahan ${esc(m.kelurahan)}, Kecamatan ${esc(m.kecamatan)}, ${esc(m.kota)}, dengan ini menerangkan bahwa:</p>
+          <table class="letter-meta-table">
+            <tr><td style="width:190px;">Nama Lengkap</td><td>: <strong>${esc(l.namaWarga)}</strong></td></tr>
+            <tr><td>NIK</td><td>: ${esc(l.nik)}</td></tr>
+            <tr><td>Nomor KK</td><td>: ${esc(l.nomorKk)}</td></tr>
+            <tr><td>Tempat / Tanggal Lahir</td><td>: ${esc(l.ttl)}</td></tr>
+            <tr><td>Alamat</td><td>: ${esc(l.alamat)}</td></tr>
+            <tr><td>Keperluan</td><td>: ${esc(l.keperluan)}</td></tr>
+          </table>
+          <p>Surat pengantar ini diterbitkan sebagai kelengkapan administrasi lingkungan RT/RW sesuai kebutuhan yang bersangkutan dan tidak menggantikan dokumen resmi instansi pemerintah.</p>
+          <div class="letter-sign">
+            <div style="text-align:center;">
+              ${l.signedQr ? RTApp.generateQrSvg(qrText, 92) : `<div style="border:1px dashed #94a3b8;padding:18px;font-size:0.75rem;color:#64748b;">Menunggu Pengesahan QR</div>`}
+              ${l.signedQr ? `<div style="font-size:0.72rem;margin-top:4px;">Kode: ${esc(l.signatureCode)}</div>` : ""}
+            </div>
+            <div style="text-align:center;min-width:200px;">
+              <div>${esc(m.kota)}, ${esc(l.tanggalSurat)}</div>
+              <div>Ketua RT ${esc(m.rt)} / RW ${esc(m.rw)}</div>
+              <div style="height:56px;"></div>
+              <strong style="text-decoration:underline;">${esc(m.ketuaRt)}</strong>
+            </div>
+          </div>
+        `;
+        const sec = document.getElementById("letter-preview-section");
+        sec.classList.remove("hidden");
+        sec.scrollIntoView({ behavior: "smooth" });
+      }
+
+      function renderTable() {
+        const db = RTApp.loadDb();
+        document.getElementById("tbody-letters").innerHTML = db.letters.map((l) => {
+          const stBadge = l.statusPersetujuan === "Disetujui" ? "badge-success" : l.statusPersetujuan === "Ditolak" ? "badge-danger" : "badge-warning";
+          return `
+            <tr>
+              <td class="mono">${esc(l.nomorSurat)}</td>
+              <td><strong>${esc(l.jenisSurat)}</strong></td>
+              <td>${esc(l.namaWarga)}<div style="font-size:0.74rem;color:var(--muted);">${esc(l.keperluan)}</div></td>
+              <td><span class="badge badge-primary">${esc(l.mode)}</span></td>
+              <td><span class="badge ${stBadge}">${esc(l.statusPersetujuan)}</span></td>
+              <td>${l.signedQr ? `<span class="badge badge-cyan mono">QR: ${esc(l.signatureCode)}</span>` : `<span style="color:var(--muted);font-size:0.78rem;">Belum</span>`}</td>
+              <td style="text-align:right;white-space:nowrap;">
+                <button class="btn btn-outline btn-sm" data-prev="${esc(l.id)}">Pratinjau / PDF</button>
+                ${canApprove && l.statusPersetujuan === "Menunggu" ? `<button class="btn btn-success btn-sm" data-acc="${esc(l.id)}">ACC &amp; QR</button>` : ""}
+                ${canDelete ? `<button class="btn btn-danger btn-sm" data-del="${esc(l.id)}">Hapus</button>` : ""}
+              </td>
+            </tr>
+          `;
+        }).join("") || `<tr><td colspan="7" class="empty-state">Belum ada surat pengantar.</td></tr>`;
+
+        document.querySelectorAll("[data-prev]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const l = RTApp.loadDb().letters.find((x) => x.id === btn.dataset.prev);
+            if (l) renderPreview(l);
+          });
+        });
+        document.querySelectorAll("[data-acc]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cur = RTApp.loadDb();
+            const l = cur.letters.find((x) => x.id === btn.dataset.acc);
+            if (!l) return;
+            l.statusPersetujuan = "Disetujui";
+            l.signedQr = true;
+            l.signatureCode = "RT02-QR-" + Date.now().toString(36).toUpperCase().slice(-6);
+            RTApp.saveDb(cur);
+            RTApp.logActivity("APPROVE_LETTER", `Menyetujui & menerbitkan QR ${l.nomorSurat}`);
+            RTApp.toast("Surat disetujui Ketua RT & disahkan dengan QR Code.", "success");
+            renderTable();
+          });
+        });
+        document.querySelectorAll("[data-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!confirm("Hapus arsip surat ini?")) return;
+            const cur = RTApp.loadDb();
+            cur.letters = cur.letters.filter((x) => x.id !== btn.dataset.del);
+            RTApp.saveDb(cur);
+            RTApp.toast("Arsip surat dihapus.", "success");
+            renderTable();
+          });
+        });
+      }
+
+      document.getElementById("btn-verify-qr").addEventListener("click", () => {
+        const code = prompt("Masukkan Kode Verifikasi QR (contoh: RT02-QR-2026-001A):");
+        if (!code) return;
+        const found = RTApp.loadDb().letters.find((l) => l.signatureCode.toLowerCase() === code.trim().toLowerCase());
+        if (found) {
+          RTApp.toast(`VALID: ${found.nomorSurat} a.n. ${found.namaWarga}`, "success");
+          renderPreview(found);
+        } else {
+          RTApp.toast("Kode verifikasi QR tidak ditemukan.", "error");
+        }
+      });
+
+      document.getElementById("btn-new-letter").addEventListener("click", () => document.getElementById("modal-letter").classList.remove("hidden"));
+      document.getElementById("ml-close").addEventListener("click", () => document.getElementById("modal-letter").classList.add("hidden"));
+      document.getElementById("btn-close-preview").addEventListener("click", () => document.getElementById("letter-preview-section").classList.add("hidden"));
+
+      document.getElementById("form-letter").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = RTApp.loadDb();
+        const fileEl = document.getElementById("ml-file");
+        const isStaff = RTApp.hasPermission("CREATE_DATA");
+        const newLetter = {
+          id: "l_" + Date.now(),
+          nomorSurat: nextLetterNumber(db),
+          jenisSurat: document.getElementById("ml-type").value,
+          namaWarga: document.getElementById("ml-nama").value.trim(),
+          nik: document.getElementById("ml-nik").value.trim(),
+          nomorKk: document.getElementById("ml-kk").value.trim(),
+          ttl: document.getElementById("ml-ttl").value.trim(),
+          alamat: document.getElementById("ml-alamat").value.trim(),
+          keperluan: document.getElementById("ml-keperluan").value.trim(),
+          tanggalSurat: new Date().toISOString().slice(0, 10),
+          mode: isStaff ? "Pengurus" : "Online Warga",
+          statusPersetujuan: "Menunggu",
+          signedQr: false,
+          signatureCode: "",
+          lampiranNama: fileEl.files && fileEl.files[0] ? fileEl.files[0].name : ""
+        };
+        db.letters.unshift(newLetter);
+        RTApp.saveDb(db);
+        RTApp.logActivity("SUBMIT_LETTER", `${newLetter.nomorSurat} (${newLetter.jenisSurat})`);
+        document.getElementById("modal-letter").classList.add("hidden");
+        e.target.reset();
+        RTApp.toast("Pengajuan surat tersimpan. Menunggu ACC Ketua RT.", "success");
+        renderTable();
+      });
+
+      renderTable();
+    })();
+  </script>
+</body>
+</html>

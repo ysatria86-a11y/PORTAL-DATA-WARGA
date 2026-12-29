@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backup &amp; Restore JSON — RT 02 RW 08</title>
+  <link rel="icon" href="assets/logo_sektor2_rt.png" type="image/png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content" id="backup-root">
+        <div class="split-grid">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3>Ekspor Cadangan Database (JSON)</h3>
+                <p>Unduh seluruh data warga, KK, pengumuman, surat, iuran, kas &amp; log sebagai file JSON</p>
+              </div>
+            </div>
+            <div id="backup-stats" class="kpi-grid" style="margin-bottom:16px;"></div>
+            <button class="btn btn-primary btn-block" id="btn-download-json">⬇ Unduh Backup JSON Sekarang</button>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3>Pulihkan Database (Restore JSON)</h3>
+                <p>Unggah file cadangan JSON hasil ekspor aplikasi</p>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:12px;">
+              <label>Pilih File Cadangan (.json)</label>
+              <input type="file" class="input" id="restore-file" accept=".json,application/json">
+            </div>
+            <div class="form-group" style="margin-bottom:12px;">
+              <label>Mode Restore</label>
+              <select class="select" id="restore-mode">
+                <option value="replace">Ganti Semua Data dengan Isi File JSON</option>
+                <option value="merge">Gabungkan Data (Merge)</option>
+              </select>
+            </div>
+            <button class="btn btn-success btn-block" id="btn-restore-json">♻ Pulihkan dari File JSON</button>
+            <div style="height:1px;background:var(--outline-soft);margin:16px 0;"></div>
+            <button class="btn btn-danger btn-block" id="btn-reset-seed">Reset ke Data Contoh Awal RT 02</button>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const session = RTApp.renderAppShell("backup", "Backup & Restore Database", "Cadangan Manual File JSON (Khusus Admin)");
+      if (!session) return;
+
+      const esc = RTApp.esc;
+      if (!RTApp.hasPermission("BACKUP_RESTORE")) {
+        document.getElementById("backup-root").innerHTML = `
+          <div class="card alert alert-warning">
+            <strong>Akses Dibatasi (Khusus Admin).</strong> Role <strong>${esc(RTApp.ROLE_LABELS[session.role])}</strong> tidak memiliki izin Backup &amp; Restore database.
+          </div>
+        `;
+        return;
+      }
+
+      function renderStats() {
+        const db = RTApp.loadDb();
+        document.getElementById("backup-stats").innerHTML = `
+          <div class="kpi-card"><span class="kpi-label">KK</span><span class="kpi-val">${db.households.length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Warga</span><span class="kpi-val">${db.residents.length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Surat</span><span class="kpi-val">${db.letters.length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Iuran &amp; Kas</span><span class="kpi-val">${db.dues.length + db.cashTransactions.length}</span></div>
+        `;
+      }
+
+      document.getElementById("btn-download-json").addEventListener("click", () => {
+        const db = RTApp.loadDb();
+        const pkg = {
+          app: "Data Warga RT 02 RW 08 Pasir Kuda",
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+          data: db
+        };
+        const stamp = new Date().toISOString().slice(0, 10);
+        RTApp.downloadFile(`backup_rt02_${stamp}.json`, JSON.stringify(pkg, null, 2), "application/json");
+        RTApp.logActivity("BACKUP_JSON", `Unduh cadangan backup_rt02_${stamp}.json`);
+        RTApp.toast("File backup JSON berhasil diunduh.", "success");
+      });
+
+      document.getElementById("btn-restore-json").addEventListener("click", () => {
+        const fileEl = document.getElementById("restore-file");
+        if (!fileEl.files || !fileEl.files[0]) {
+          RTApp.toast("Pilih file JSON terlebih dahulu.", "error");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ""));
+            const incoming = parsed.data && Array.isArray(parsed.data.residents) ? parsed.data : parsed;
+            if (!incoming || !Array.isArray(incoming.residents) || !Array.isArray(incoming.households)) {
+              throw new Error("Format JSON tidak valid.");
+            }
+            const mode = document.getElementById("restore-mode").value;
+            if (mode === "replace") {
+              RTApp.saveDb(incoming);
+            } else {
+              const cur = RTApp.loadDb();
+              const mergeById = (a, b) => {
+                const map = new Map();
+                (a || []).forEach((x) => map.set(x.id, x));
+                (b || []).forEach((x) => map.set(x.id, x));
+                return Array.from(map.values());
+              };
+              cur.households = mergeById(cur.households, incoming.households);
+              cur.residents = mergeById(cur.residents, incoming.residents);
+              cur.announcements = mergeById(cur.announcements, incoming.announcements);
+              cur.complaints = mergeById(cur.complaints, incoming.complaints);
+              cur.letters = mergeById(cur.letters, incoming.letters);
+              cur.dues = mergeById(cur.dues, incoming.dues);
+              cur.cashTransactions = mergeById(cur.cashTransactions, incoming.cashTransactions);
+              RTApp.saveDb(cur);
+            }
+            RTApp.logActivity("RESTORE_JSON", `Restore database mode ${mode}.`);
+            RTApp.toast("Database berhasil dipulihkan dari JSON.", "success");
+            renderStats();
+          } catch (err) {
+            RTApp.toast("Gagal membaca file JSON: " + err.message, "error");
+          }
+        };
+        reader.readAsText(fileEl.files[0]);
+      });
+
+      document.getElementById("btn-reset-seed").addEventListener("click", () => {
+        if (!confirm("Reset seluruh data lokal kembali ke data contoh awal RT 02?")) return;
+        const fresh = RTApp.createSeedDb();
+        RTApp.saveDb(fresh);
+        RTApp.logActivity("RESET_SEED", "Database direset ke data contoh awal.");
+        RTApp.toast("Data direset ke contoh awal.", "success");
+        renderStats();
+      });
+
+      renderStats();
+    })();
+  </script>
+</body>
+</html>

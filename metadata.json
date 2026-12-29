@@ -1,0 +1,6 @@
+{
+  "name": "Data Warga RT 02",
+  "description": "Aplikasi manajemen data Kartu Keluarga (KK) dan warga untuk pengurus RT 02 RW 08 Kelurahan Pasir Kuda, Kecamatan Bogor Barat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
